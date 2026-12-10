@@ -6,10 +6,32 @@
 #include "Blueprint/UserWidget.h"
 #include "Engine/CurveTable.h"
 #include "Engine/DataTable.h"
+#include "Engine/World.h"
 #include "GameFramework/Pawn.h"
+#include "GameFramework/PawnMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogLTBattle, Log, All);
+
+namespace
+{
+	constexpr int32 HeroId = 0;
+
+	void TeleportPawn(APawn* Pawn, const FVector& Location, const FRotator& Rotation)
+	{
+		if (UPawnMovementComponent* Movement = Pawn->GetMovementComponent())
+		{
+			Movement->StopMovementImmediately();
+		}
+		Pawn->SetActorLocationAndRotation(Location, Rotation, false, nullptr, ETeleportType::TeleportPhysics);
+		if (AController* Controller = Pawn->GetController())
+		{
+			Controller->SetControlRotation(Rotation);
+		}
+	}
+}
 
 ALTBattleManager::ALTBattleManager()
 {
@@ -19,30 +41,160 @@ ALTBattleManager::ALTBattleManager()
 
 bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, ALTBattleArena* Arena, AActor* OverworldEnemy)
 {
-	return false;
+	if (State != ELTBattleState::Idle || IsEncounterImmune())
+	{
+		return false;
+	}
+	if (!Hero || !Arena || !EnemyTable || !BattleEnemyClass)
+	{
+		UE_LOG(LogLTBattle, Warning, TEXT("StartBattle: Hero, Arena, EnemyTable or BattleEnemyClass missing."));
+		return false;
+	}
+
+	ULTCombatantComponent* HeroCombatant = Hero->FindComponentByClass<ULTCombatantComponent>();
+	if (!HeroCombatant)
+	{
+		UE_LOG(LogLTBattle, Warning, TEXT("StartBattle: %s has no LTCombatantComponent."), *Hero->GetName());
+		return false;
+	}
+
+	HeroPawn = Hero;
+	CurrentArena = Arena;
+	CurrentOverworldEnemy = OverworldEnemy;
+	SavedHeroTransform = Hero->GetActorTransform();
+
+	Combatants.Reset();
+	SpawnedEnemies.Reset();
+	HeroCombatant->Team = ELTTeam::Hero;
+	HeroCombatant->bDefending = false;
+	Combatants.Add(HeroCombatant);
+
+	// Gegner an den Arena-Positionen spawnen.
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const int32 EnemyCount = FMath::Min(EnemyRows.Num(), Arena->EnemySpots.Num());
+	for (int32 i = 0; i < EnemyCount; ++i)
+	{
+		const FLTEnemyRow* Row = EnemyTable->FindRow<FLTEnemyRow>(EnemyRows[i], TEXT("StartBattle"));
+		USceneComponent* Spot = Arena->EnemySpots[i];
+		if (!Row || !Spot)
+		{
+			continue;
+		}
+
+		AActor* Enemy = GetWorld()->SpawnActor<AActor>(BattleEnemyClass, Spot->GetComponentTransform(), SpawnParams);
+		ULTCombatantComponent* EnemyCombatant = Enemy ? Enemy->FindComponentByClass<ULTCombatantComponent>() : nullptr;
+		if (!EnemyCombatant)
+		{
+			UE_LOG(LogLTBattle, Warning, TEXT("StartBattle: BattleEnemyClass has no LTCombatantComponent."));
+			if (Enemy)
+			{
+				Enemy->Destroy();
+			}
+			continue;
+		}
+
+		EnemyCombatant->InitFromEnemyRow(*Row);
+		EnemyCombatant->Team = ELTTeam::Enemy;
+		SpawnedEnemies.Add(Enemy);
+		Combatants.Add(EnemyCombatant);
+	}
+
+	if (Combatants.Num() < 2)
+	{
+		UE_LOG(LogLTBattle, Warning, TEXT("StartBattle: no enemies could be spawned."));
+		Combatants.Reset();
+		HeroPawn = nullptr;
+		CurrentArena = nullptr;
+		CurrentOverworldEnemy = nullptr;
+		return false;
+	}
+
+	Queue = FLTTurnQueue();
+	for (int32 Id = 0; Id < Combatants.Num(); ++Id)
+	{
+		Queue.Add(Id, Combatants[Id]->Stats.Speed);
+	}
+	Stream.GenerateNewSeed();
+
+	const USceneComponent* HeroSpot = Arena->HeroSpot;
+	TeleportPawn(Hero, HeroSpot->GetComponentLocation(), HeroSpot->GetComponentRotation());
+
+	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
+	{
+		PC->SetViewTargetWithBlend(Arena, CameraBlendTime);
+		if (BattleHUDClass)
+		{
+			BattleHUD = CreateWidget<UUserWidget>(PC, BattleHUDClass);
+			if (BattleHUD)
+			{
+				BattleHUD->AddToViewport();
+			}
+		}
+	}
+	SetPlayerBattleInput(true);
+
+	State = ELTBattleState::EnemyTurn;
+	OnBattleStarted.Broadcast();
+	AdvanceTurn();
+	return true;
 }
 
 void ALTBattleManager::SubmitAttack(ULTCombatantComponent* Target)
 {
+	if (State != ELTBattleState::PlayerTurn || !Target || Target->Team != ELTTeam::Enemy
+		|| !Target->IsAlive() || !Combatants.Contains(Target))
+	{
+		return;
+	}
+
+	ResolveAttack(GetHeroCombatant(), Target);
+	if (!CheckOutcome())
+	{
+		AdvanceTurn();
+	}
 }
 
 void ALTBattleManager::SubmitDefend()
 {
+	if (State != ELTBattleState::PlayerTurn)
+	{
+		return;
+	}
+
+	GetHeroCombatant()->bDefending = true;
+	AdvanceTurn();
 }
 
 TArray<ULTCombatantComponent*> ALTBattleManager::GetTurnPreview(int32 Count) const
 {
-	return {};
+	TArray<ULTCombatantComponent*> Result;
+	for (const int32 Id : Queue.Preview(Count))
+	{
+		if (Combatants.IsValidIndex(Id))
+		{
+			Result.Add(Combatants[Id]);
+		}
+	}
+	return Result;
 }
 
 TArray<ULTCombatantComponent*> ALTBattleManager::GetLivingEnemies() const
 {
-	return {};
+	TArray<ULTCombatantComponent*> Result;
+	for (int32 Id = HeroId + 1; Id < Combatants.Num(); ++Id)
+	{
+		if (Combatants[Id] && Combatants[Id]->IsAlive())
+		{
+			Result.Add(Combatants[Id]);
+		}
+	}
+	return Result;
 }
 
 ULTCombatantComponent* ALTBattleManager::GetHeroCombatant() const
 {
-	return nullptr;
+	return Combatants.IsValidIndex(HeroId) ? Combatants[HeroId].Get() : nullptr;
 }
 
 ELTBattleState ALTBattleManager::GetState() const
@@ -52,35 +204,213 @@ ELTBattleState ALTBattleManager::GetState() const
 
 bool ALTBattleManager::IsEncounterImmune() const
 {
-	return false;
+	const UWorld* World = GetWorld();
+	return World && World->GetTimeSeconds() < ImmunityEndTime;
 }
 
 void ALTBattleManager::FinishBattle()
 {
+	if (State == ELTBattleState::Defeat)
+	{
+		UGameplayStatics::OpenLevel(this, FName(UGameplayStatics::GetCurrentLevelName(this)));
+		return;
+	}
+	if (State != ELTBattleState::Victory)
+	{
+		return;
+	}
+
+	GetWorldTimerManager().ClearTimer(EnemyTurnTimer);
+
+	for (AActor* Enemy : SpawnedEnemies)
+	{
+		if (IsValid(Enemy))
+		{
+			Enemy->Destroy();
+		}
+	}
+	if (IsValid(CurrentOverworldEnemy))
+	{
+		CurrentOverworldEnemy->Destroy();
+	}
+
+	if (HeroPawn)
+	{
+		if (ULTCombatantComponent* Hero = GetHeroCombatant())
+		{
+			Hero->bDefending = false;
+		}
+		TeleportPawn(HeroPawn, SavedHeroTransform.GetLocation(), SavedHeroTransform.Rotator());
+		if (APlayerController* PC = Cast<APlayerController>(HeroPawn->GetController()))
+		{
+			PC->SetViewTargetWithBlend(HeroPawn, CameraBlendTime);
+		}
+	}
+	SetPlayerBattleInput(false);
+
+	if (BattleHUD)
+	{
+		BattleHUD->RemoveFromParent();
+		BattleHUD = nullptr;
+	}
+
+	ImmunityEndTime = GetWorld()->GetTimeSeconds() + PostBattleImmunitySeconds;
+
+	Combatants.Reset();
+	SpawnedEnemies.Reset();
+	Queue = FLTTurnQueue();
+	CurrentActor = nullptr;
+	CurrentArena = nullptr;
+	CurrentOverworldEnemy = nullptr;
+	HeroPawn = nullptr;
+	State = ELTBattleState::Idle;
 }
 
 int32 ALTBattleManager::SumExperience(const TArray<ULTCombatantComponent*>& Enemies)
 {
-	return 0;
+	int32 Sum = 0;
+	for (const ULTCombatantComponent* Enemy : Enemies)
+	{
+		if (Enemy)
+		{
+			Sum += Enemy->ExperienceReward;
+		}
+	}
+	return Sum;
 }
 
 void ALTBattleManager::AdvanceTurn()
 {
+	const int32 Id = Queue.PopNext();
+	if (!Combatants.IsValidIndex(Id))
+	{
+		return;
+	}
+
+	CurrentActor = Combatants[Id];
+	if (Id == HeroId)
+	{
+		// Verteidigung gilt bis zum nächsten eigenen Zug.
+		CurrentActor->bDefending = false;
+		State = ELTBattleState::PlayerTurn;
+		OnTurnStarted.Broadcast(CurrentActor);
+		return;
+	}
+
+	State = ELTBattleState::EnemyTurn;
+	OnTurnStarted.Broadcast(CurrentActor);
+	GetWorldTimerManager().SetTimer(EnemyTurnTimer, this, &ALTBattleManager::ExecuteEnemyTurn, EnemyTurnDelay, false);
 }
 
 void ALTBattleManager::ExecuteEnemyTurn()
 {
+	if (State != ELTBattleState::EnemyTurn)
+	{
+		return;
+	}
+
+	if (CurrentActor && CurrentActor->IsAlive())
+	{
+		ResolveAttack(CurrentActor, GetHeroCombatant());
+	}
+	if (!CheckOutcome())
+	{
+		AdvanceTurn();
+	}
 }
 
 void ALTBattleManager::ResolveAttack(ULTCombatantComponent* Attacker, ULTCombatantComponent* Target)
 {
+	if (!Attacker || !Target)
+	{
+		return;
+	}
+
+	const int32 Damage = LTCombatMath::PhysicalDamage(
+		Attacker->Stats.Strength, Target->Stats.Defense, Target->bDefending, LTCombatMath::RollVariance(Stream));
+	const int32 Dealt = Target->ReceiveDamage(Damage);
+	OnDamageDealt.Broadcast(Target, Dealt);
+
+	if (!Target->IsAlive() && Target->Team == ELTTeam::Enemy)
+	{
+		Queue.Remove(Combatants.IndexOfByKey(Target));
+		if (AActor* EnemyActor = Target->GetOwner())
+		{
+			EnemyActor->SetActorHiddenInGame(true);
+			EnemyActor->SetActorEnableCollision(false);
+		}
+	}
 }
 
 bool ALTBattleManager::CheckOutcome()
 {
-	return false;
+	TArray<FLTCombatStats> HeroStats;
+	TArray<FLTCombatStats> EnemyStats;
+	TArray<ULTCombatantComponent*> Enemies;
+	for (int32 Id = 0; Id < Combatants.Num(); ++Id)
+	{
+		if (Id == HeroId)
+		{
+			HeroStats.Add(Combatants[Id]->Stats);
+		}
+		else
+		{
+			EnemyStats.Add(Combatants[Id]->Stats);
+			Enemies.Add(Combatants[Id]);
+		}
+	}
+
+	switch (LTCombatMath::EvaluateOutcome(HeroStats, EnemyStats))
+	{
+	case ELTBattleOutcome::Victory:
+	{
+		const int32 Experience = SumExperience(Enemies);
+		int32 LevelsGained = 0;
+		ULTCombatantComponent* Hero = GetHeroCombatant();
+		if (HeroGrowth)
+		{
+			LevelsGained = LTLeveling::AddExperience(Hero->Stats, Experience, *HeroGrowth);
+			Hero->OnHealthChanged.Broadcast(Hero->Stats.HP, Hero->Stats.MaxHP);
+		}
+		else
+		{
+			UE_LOG(LogLTBattle, Warning, TEXT("CheckOutcome: HeroGrowth not set, no experience applied."));
+		}
+		State = ELTBattleState::Victory;
+		OnBattleEnded.Broadcast(true, Experience, LevelsGained);
+		return true;
+	}
+	case ELTBattleOutcome::Defeat:
+		State = ELTBattleState::Defeat;
+		OnBattleEnded.Broadcast(false, 0, 0);
+		return true;
+	default:
+		return false;
+	}
 }
 
 void ALTBattleManager::SetPlayerBattleInput(bool bInBattle)
 {
+	APlayerController* PC = HeroPawn ? Cast<APlayerController>(HeroPawn->GetController()) : nullptr;
+	if (!PC)
+	{
+		return;
+	}
+
+	if (bInBattle)
+	{
+		FInputModeGameAndUI Mode;
+		Mode.SetHideCursorDuringCapture(false);
+		PC->SetInputMode(Mode);
+		PC->SetShowMouseCursor(true);
+		PC->SetIgnoreMoveInput(true);
+		PC->SetIgnoreLookInput(true);
+	}
+	else
+	{
+		PC->SetInputMode(FInputModeGameOnly());
+		PC->SetShowMouseCursor(false);
+		PC->ResetIgnoreMoveInput();
+		PC->ResetIgnoreLookInput();
+	}
 }
