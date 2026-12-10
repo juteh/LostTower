@@ -4,6 +4,7 @@
 #include "Combat/LTCombatMath.h"
 #include "Combat/LTLeveling.h"
 #include "Blueprint/UserWidget.h"
+#include "Components/MeshComponent.h"
 #include "Engine/CurveTable.h"
 #include "Engine/DataTable.h"
 #include "Engine/World.h"
@@ -18,14 +19,19 @@ DEFINE_LOG_CATEGORY_STATIC(LogLTBattle, Log, All);
 namespace
 {
 	constexpr int32 HeroId = 0;
+	const FName GrayboxColorParameter(TEXT("Color"));
 
-	void TeleportPawn(APawn* Pawn, const FVector& Location, const FRotator& Rotation)
+	/** bStandOnPoint: Location ist ein Bodenpunkt; der Pawn wird um seine halbe Kollisionshöhe angehoben. */
+	void TeleportPawn(APawn* Pawn, const FVector& Location, const FRotator& Rotation, bool bStandOnPoint)
 	{
 		if (UPawnMovementComponent* Movement = Pawn->GetMovementComponent())
 		{
 			Movement->StopMovementImmediately();
 		}
-		Pawn->SetActorLocationAndRotation(Location, Rotation, false, nullptr, ETeleportType::TeleportPhysics);
+		const FVector Target = bStandOnPoint
+			? Location + FVector(0.0, 0.0, Pawn->GetSimpleCollisionHalfHeight())
+			: Location;
+		Pawn->SetActorLocationAndRotation(Target, Rotation, false, nullptr, ETeleportType::TeleportPhysics);
 		if (AController* Controller = Pawn->GetController())
 		{
 			Controller->SetControlRotation(Rotation);
@@ -96,6 +102,14 @@ bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, 
 
 		EnemyCombatant->InitFromEnemyRow(*Row);
 		EnemyCombatant->Team = ELTTeam::Enemy;
+
+		// Graybox-Farbe aus der Data Table auf die Materialien des Gegners (MI_GrayboxEnemy, Parameter "Color").
+		TArray<UMeshComponent*> Meshes;
+		Enemy->GetComponents(Meshes);
+		for (UMeshComponent* Mesh : Meshes)
+		{
+			Mesh->SetVectorParameterValueOnMaterials(GrayboxColorParameter, FVector(Row->GrayboxColor));
+		}
 		SpawnedEnemies.Add(Enemy);
 		Combatants.Add(EnemyCombatant);
 	}
@@ -118,7 +132,7 @@ bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, 
 	Stream.GenerateNewSeed();
 
 	const USceneComponent* HeroSpot = Arena->HeroSpot;
-	TeleportPawn(Hero, HeroSpot->GetComponentLocation(), HeroSpot->GetComponentRotation());
+	TeleportPawn(Hero, HeroSpot->GetComponentLocation(), HeroSpot->GetComponentRotation(), true);
 
 	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
 	{
@@ -240,7 +254,7 @@ void ALTBattleManager::FinishBattle()
 		{
 			Hero->bDefending = false;
 		}
-		TeleportPawn(HeroPawn, SavedHeroTransform.GetLocation(), SavedHeroTransform.Rotator());
+		TeleportPawn(HeroPawn, SavedHeroTransform.GetLocation(), SavedHeroTransform.Rotator(), false);
 		if (APlayerController* PC = Cast<APlayerController>(HeroPawn->GetController()))
 		{
 			PC->SetViewTargetWithBlend(HeroPawn, CameraBlendTime);
