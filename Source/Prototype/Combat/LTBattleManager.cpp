@@ -3,6 +3,9 @@
 #include "Combat/LTCombatantComponent.h"
 #include "Combat/LTCombatMath.h"
 #include "Combat/LTLeveling.h"
+#include "Combat/LTItems.h"
+#include "Combat/LTTechniques.h"
+#include "Items/LTInventoryComponent.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/MeshComponent.h"
 #include "Engine/CurveTable.h"
@@ -71,6 +74,7 @@ bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, 
 
 	Combatants.Reset();
 	SpawnedEnemies.Reset();
+	bFleeBlocked = false;
 	HeroCombatant->Team = ELTTeam::Hero;
 	HeroCombatant->bDefending = false;
 	Combatants.Add(HeroCombatant);
@@ -112,6 +116,7 @@ bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, 
 		}
 		SpawnedEnemies.Add(Enemy);
 		Combatants.Add(EnemyCombatant);
+		bFleeBlocked |= Row->bBlocksFlee;
 	}
 
 	if (Combatants.Num() < 2)
@@ -233,7 +238,11 @@ void ALTBattleManager::FinishBattle()
 	{
 		return;
 	}
+	ReturnToWorld(true);
+}
 
+void ALTBattleManager::ReturnToWorld(bool bDestroyOverworldEnemy)
+{
 	GetWorldTimerManager().ClearTimer(EnemyTurnTimer);
 
 	for (AActor* Enemy : SpawnedEnemies)
@@ -243,7 +252,7 @@ void ALTBattleManager::FinishBattle()
 			Enemy->Destroy();
 		}
 	}
-	if (IsValid(CurrentOverworldEnemy))
+	if (bDestroyOverworldEnemy && IsValid(CurrentOverworldEnemy))
 	{
 		CurrentOverworldEnemy->Destroy();
 	}
@@ -340,20 +349,10 @@ void ALTBattleManager::ResolveAttack(ULTCombatantComponent* Attacker, ULTCombata
 		return;
 	}
 
+	OnActionUsed.Broadcast(Attacker, NSLOCTEXT("LostTower", "ActionAttack", "Angriff"));
 	const int32 Damage = LTCombatMath::PhysicalDamage(
 		Attacker->Stats.Strength, Target->Stats.Defense, Target->bDefending, LTCombatMath::RollVariance(Stream));
-	const int32 Dealt = Target->ReceiveDamage(Damage);
-	OnDamageDealt.Broadcast(Target, Dealt);
-
-	if (!Target->IsAlive() && Target->Team == ELTTeam::Enemy)
-	{
-		Queue.Remove(Combatants.IndexOfByKey(Target));
-		if (AActor* EnemyActor = Target->GetOwner())
-		{
-			EnemyActor->SetActorHiddenInGame(true);
-			EnemyActor->SetActorEnableCollision(false);
-		}
-	}
+	ApplyDamage(Target, Damage);
 }
 
 bool ALTBattleManager::CheckOutcome()
@@ -427,4 +426,232 @@ void ALTBattleManager::SetPlayerBattleInput(bool bInBattle)
 		PC->ResetIgnoreMoveInput();
 		PC->ResetIgnoreLookInput();
 	}
+}
+
+// ---------------------------------------------------------------- M2a: Technik, Item, Flucht
+
+TArray<FName> ALTBattleManager::GetAvailableTechniques() const
+{
+	const ULTCombatantComponent* Hero = GetHeroCombatant();
+	if (!TechniqueTable || !Hero)
+	{
+		return {};
+	}
+	return LTTechniques::Available(*TechniqueTable, Hero->Stats.Level);
+}
+
+bool ALTBattleManager::CanUseTechnique(FName Technique) const
+{
+	const ULTCombatantComponent* Hero = GetHeroCombatant();
+	const FLTTechniqueRow* Row = FindTechnique(Technique);
+	return Hero && Row && GetAvailableTechniques().Contains(Technique) && Hero->Stats.MP >= Row->MPCost;
+}
+
+void ALTBattleManager::SubmitTechnique(FName Technique, ULTCombatantComponent* Target)
+{
+	if (State != ELTBattleState::PlayerTurn || !CanUseTechnique(Technique))
+	{
+		return;
+	}
+	const FLTTechniqueRow* Row = FindTechnique(Technique);
+	ULTCombatantComponent* Hero = GetHeroCombatant();
+
+	TArray<ULTCombatantComponent*> Targets;
+	if (Row->Scope == ELTTargetScope::AllEnemies)
+	{
+		Targets = GetLivingEnemies();
+	}
+	else
+	{
+		if (!Target || Target->Team != ELTTeam::Enemy || !Target->IsAlive() || !Combatants.Contains(Target))
+		{
+			return;
+		}
+		Targets.Add(Target);
+	}
+
+	Hero->SpendMP(Row->MPCost);
+	OnActionUsed.Broadcast(Hero, Row->DisplayName);
+	for (ULTCombatantComponent* Each : Targets)
+	{
+		if (Each->IsAlive())
+		{
+			ResolveTechniqueHit(*Row, Each);
+		}
+	}
+
+	if (!CheckOutcome())
+	{
+		AdvanceTurn();
+	}
+}
+
+FText ALTBattleManager::GetTechniqueLabel(FName Technique) const
+{
+	const FLTTechniqueRow* Row = FindTechnique(Technique);
+	if (!Row)
+	{
+		return FText::FromName(Technique);
+	}
+	return FText::Format(NSLOCTEXT("LostTower", "TechniqueLabel", "{0} ({1} MP)"), Row->DisplayName, FText::AsNumber(Row->MPCost));
+}
+
+TArray<FName> ALTBattleManager::GetBattleItems() const
+{
+	TArray<FName> Result;
+	if (const ULTInventoryComponent* Inventory = GetHeroInventory())
+	{
+		for (const FName& Id : Inventory->GetItemIds())
+		{
+			const FLTItemRow* Row = FindItem(Id);
+			if (Row && Row->Effect != ELTItemEffect::Revive)
+			{
+				Result.Add(Id);
+			}
+		}
+	}
+	return Result;
+}
+
+bool ALTBattleManager::CanUseItem(FName Item) const
+{
+	const ULTCombatantComponent* Hero = GetHeroCombatant();
+	const ULTInventoryComponent* Inventory = GetHeroInventory();
+	const FLTItemRow* Row = FindItem(Item);
+	if (!Hero || !Inventory || !Row || Row->Effect == ELTItemEffect::Revive || Inventory->GetCount(Item) <= 0)
+	{
+		return false;
+	}
+	FLTCombatStats Preview = Hero->Stats;
+	return LTItems::Apply(Preview, *Row) > 0;
+}
+
+void ALTBattleManager::SubmitItem(FName Item)
+{
+	if (State != ELTBattleState::PlayerTurn || !CanUseItem(Item))
+	{
+		return;
+	}
+	const FLTItemRow* Row = FindItem(Item);
+	ULTCombatantComponent* Hero = GetHeroCombatant();
+
+	GetHeroInventory()->ConsumeItem(Item);
+	OnActionUsed.Broadcast(Hero, Row->DisplayName);
+	LTItems::Apply(Hero->Stats, *Row);
+	Hero->BroadcastStats();
+	AdvanceTurn();
+}
+
+FText ALTBattleManager::GetItemLabel(FName Item) const
+{
+	const FLTItemRow* Row = FindItem(Item);
+	const ULTInventoryComponent* Inventory = GetHeroInventory();
+	const FText Name = Row ? Row->DisplayName : FText::FromName(Item);
+	return FText::Format(NSLOCTEXT("LostTower", "ItemLabel", "{0} x{1}"), Name, FText::AsNumber(Inventory ? Inventory->GetCount(Item) : 0));
+}
+
+bool ALTBattleManager::CanFlee() const
+{
+	return !bFleeBlocked && GetHeroCombatant() != nullptr;
+}
+
+void ALTBattleManager::SubmitFlee()
+{
+	if (State != ELTBattleState::PlayerTurn || !CanFlee())
+	{
+		return;
+	}
+	ULTCombatantComponent* Hero = GetHeroCombatant();
+
+	int32 FastestEnemySpeed = 0;
+	for (const ULTCombatantComponent* Enemy : GetLivingEnemies())
+	{
+		FastestEnemySpeed = FMath::Max(FastestEnemySpeed, Enemy->Stats.Speed);
+	}
+
+	if (Stream.FRand() < LTCombatMath::FleeChance(Hero->Stats.Speed, FastestEnemySpeed))
+	{
+		OnActionUsed.Broadcast(Hero, NSLOCTEXT("LostTower", "FleeSuccess", "Flucht gelungen"));
+		ReturnToWorld(false);
+		return;
+	}
+
+	OnActionUsed.Broadcast(Hero, NSLOCTEXT("LostTower", "FleeFailed", "Flucht misslungen"));
+	AdvanceTurn();
+}
+
+void ALTBattleManager::ApplyDamage(ULTCombatantComponent* Target, int32 Damage)
+{
+	const int32 Dealt = Target->ReceiveDamage(Damage);
+	OnDamageDealt.Broadcast(Target, Dealt);
+
+	if (Target->IsAlive())
+	{
+		return;
+	}
+	if (Target->Team == ELTTeam::Enemy)
+	{
+		Queue.Remove(Combatants.IndexOfByKey(Target));
+		if (AActor* EnemyActor = Target->GetOwner())
+		{
+			EnemyActor->SetActorHiddenInGame(true);
+			EnemyActor->SetActorEnableCollision(false);
+		}
+	}
+	else if (Target == GetHeroCombatant())
+	{
+		TryReviveHero();
+	}
+}
+
+void ALTBattleManager::ResolveTechniqueHit(const FLTTechniqueRow& Technique, ULTCombatantComponent* Target)
+{
+	const ULTCombatantComponent* Hero = GetHeroCombatant();
+	const int32 AttackStat = Technique.Kind == ELTTechniqueKind::Magic ? Hero->Stats.Magic : Hero->Stats.Strength;
+	const float Multiplier = LTCombatMath::ElementMultiplier(Technique.Element, Target->Weakness, Target->Resistance);
+	// Vor dem Schaden melden, damit das HUD die Schadenszeile passend ergänzen kann.
+	if (!FMath::IsNearlyEqual(Multiplier, 1.0f))
+	{
+		OnElementHit.Broadcast(Target, Multiplier);
+	}
+	const int32 Damage = LTCombatMath::TechniqueDamage(
+		AttackStat, Target->Stats.Defense, Technique.Power, Multiplier, Target->bDefending, LTCombatMath::RollVariance(Stream));
+	ApplyDamage(Target, Damage);
+}
+
+bool ALTBattleManager::TryReviveHero()
+{
+	ULTCombatantComponent* Hero = GetHeroCombatant();
+	ULTInventoryComponent* Inventory = GetHeroInventory();
+	if (!Hero || !Inventory || Hero->IsAlive())
+	{
+		return false;
+	}
+	for (const FName& Id : Inventory->GetItemIds())
+	{
+		const FLTItemRow* Row = FindItem(Id);
+		if (Row && Row->Effect == ELTItemEffect::Revive && Inventory->ConsumeItem(Id))
+		{
+			LTItems::Apply(Hero->Stats, *Row);
+			Hero->BroadcastStats();
+			OnHeroRevived.Broadcast();
+			return true;
+		}
+	}
+	return false;
+}
+
+ULTInventoryComponent* ALTBattleManager::GetHeroInventory() const
+{
+	return HeroPawn ? HeroPawn->FindComponentByClass<ULTInventoryComponent>() : nullptr;
+}
+
+const FLTTechniqueRow* ALTBattleManager::FindTechnique(FName Technique) const
+{
+	return TechniqueTable ? TechniqueTable->FindRow<FLTTechniqueRow>(Technique, TEXT("FindTechnique"), false) : nullptr;
+}
+
+const FLTItemRow* ALTBattleManager::FindItem(FName Item) const
+{
+	return ItemTable ? ItemTable->FindRow<FLTItemRow>(Item, TEXT("FindItem"), false) : nullptr;
 }

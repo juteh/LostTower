@@ -1,0 +1,4 @@
+---,DisplayName,Effect,Amount
+Potion,Heiltrank,RestoreHP,30
+Ether,Manatrank,RestoreMP,15
+Feather,Wiederbelebungsfeder,Revive,50

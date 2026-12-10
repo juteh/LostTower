@@ -16,6 +16,13 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE(FLTOnBattleStarted);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FLTOnTurnStarted, ULTCombatantComponent*, Actor);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLTOnDamageDealt, ULTCombatantComponent*, Target, int32, Amount);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FLTOnBattleEnded, bool, bVictory, int32, ExperienceGained, int32, LevelsGained);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLTOnActionUsed, ULTCombatantComponent*, User, FText, ActionName);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLTOnElementHit, ULTCombatantComponent*, Target, float, Multiplier);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FLTOnHeroRevived);
+
+class ULTInventoryComponent;
+struct FLTTechniqueRow;
+struct FLTItemRow;
 
 /** Steuert einen rundenbasierten Kampf. Einmal pro Level platzieren. */
 UCLASS()
@@ -41,6 +48,14 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Battle")
 	TSubclassOf<UUserWidget> BattleHUDClass;
 
+	/** RowStruct FLTTechniqueRow. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Battle")
+	TObjectPtr<UDataTable> TechniqueTable;
+
+	/** RowStruct FLTItemRow. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Battle")
+	TObjectPtr<UDataTable> ItemTable;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Battle")
 	float EnemyTurnDelay = 0.8f;
 
@@ -64,6 +79,18 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Battle")
 	FLTOnBattleEnded OnBattleEnded;
 
+	/** Vor der Wirkung einer Aktion (Angriff, Technik, Item, Flucht). */
+	UPROPERTY(BlueprintAssignable, Category = "Battle")
+	FLTOnActionUsed OnActionUsed;
+
+	/** Nur bei Multiplikator != 1 (Schwäche oder Resistenz). */
+	UPROPERTY(BlueprintAssignable, Category = "Battle")
+	FLTOnElementHit OnElementHit;
+
+	/** Eine Wiederbelebungsfeder hat den Helden gerettet. */
+	UPROPERTY(BlueprintAssignable, Category = "Battle")
+	FLTOnHeroRevived OnHeroRevived;
+
 	// --- API ---
 
 	/** false, wenn bereits ein Kampf läuft oder Immunität aktiv ist. */
@@ -75,6 +102,44 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Battle")
 	void SubmitDefend();
+
+	/** Freigeschaltete Techniken des Helden (nach UnlockLevel). */
+	UFUNCTION(BlueprintPure, Category = "Battle")
+	TArray<FName> GetAvailableTechniques() const;
+
+	/** Freigeschaltet und genug MP. */
+	UFUNCTION(BlueprintPure, Category = "Battle")
+	bool CanUseTechnique(FName Technique) const;
+
+	/** Target wird bei AllEnemies ignoriert. */
+	UFUNCTION(BlueprintCallable, Category = "Battle")
+	void SubmitTechnique(FName Technique, ULTCombatantComponent* Target);
+
+	/** "Feuerball (3 MP)" */
+	UFUNCTION(BlueprintPure, Category = "Battle")
+	FText GetTechniqueLabel(FName Technique) const;
+
+	/** Inventar-Ids mit Effekt RestoreHP/RestoreMP. */
+	UFUNCTION(BlueprintPure, Category = "Battle")
+	TArray<FName> GetBattleItems() const;
+
+	/** Vorhanden, im Kampf nutzbar und hätte eine Wirkung. */
+	UFUNCTION(BlueprintPure, Category = "Battle")
+	bool CanUseItem(FName Item) const;
+
+	UFUNCTION(BlueprintCallable, Category = "Battle")
+	void SubmitItem(FName Item);
+
+	/** "Heiltrank x3" */
+	UFUNCTION(BlueprintPure, Category = "Battle")
+	FText GetItemLabel(FName Item) const;
+
+	/** false, wenn ein Gegner bBlocksFlee hat. */
+	UFUNCTION(BlueprintPure, Category = "Battle")
+	bool CanFlee() const;
+
+	UFUNCTION(BlueprintCallable, Category = "Battle")
+	void SubmitFlee();
 
 	UFUNCTION(BlueprintPure, Category = "Battle")
 	TArray<ULTCombatantComponent*> GetTurnPreview(int32 Count) const;
@@ -104,6 +169,19 @@ private:
 	/** true, wenn der Kampf damit beendet ist. */
 	bool CheckOutcome();
 	void SetPlayerBattleInput(bool bInBattle);
+
+	/** Schaden anwenden, OnDamageDealt melden, tote Gegner aus der Queue nehmen, Held ggf. per Feder retten. */
+	void ApplyDamage(ULTCombatantComponent* Target, int32 Damage);
+	void ResolveTechniqueHit(const FLTTechniqueRow& Technique, ULTCombatantComponent* Target);
+	/** true, wenn eine Feder verbraucht und der Held wiederbelebt wurde. */
+	bool TryReviveHero();
+	/** Held zurück in die Welt, HUD weg, Immunität. Overworld-Gegner nur bei Sieg zerstören. */
+	void ReturnToWorld(bool bDestroyOverworldEnemy);
+	ULTInventoryComponent* GetHeroInventory() const;
+	const FLTTechniqueRow* FindTechnique(FName Technique) const;
+	const FLTItemRow* FindItem(FName Item) const;
+	/** Mindestens eine Gegnerzeile dieses Kampfes hat bBlocksFlee. */
+	bool bFleeBlocked = false;
 
 	ELTBattleState State = ELTBattleState::Idle;
 

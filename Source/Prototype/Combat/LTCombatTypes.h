@@ -29,6 +29,38 @@ enum class ELTBattleState : uint8
 	Defeat
 };
 
+UENUM(BlueprintType)
+enum class ELTElement : uint8
+{
+	None,
+	Fire,
+	Ice,
+	Lightning
+};
+
+UENUM(BlueprintType)
+enum class ELTTechniqueKind : uint8
+{
+	Physical,
+	Magic
+};
+
+UENUM(BlueprintType)
+enum class ELTTargetScope : uint8
+{
+	SingleEnemy,
+	AllEnemies
+};
+
+UENUM(BlueprintType)
+enum class ELTItemEffect : uint8
+{
+	RestoreHP,
+	RestoreMP,
+	/** Amount = Prozent der MaxHP. Wirkt nur bei HP == 0. */
+	Revive
+};
+
 /** Kampfwerte eines Teilnehmers (Held oder Gegner). */
 USTRUCT(BlueprintType)
 struct FLTCombatStats
@@ -83,4 +115,61 @@ struct FLTEnemyRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
 	FLinearColor GrayboxColor = FLinearColor::Red;
+
+	/** Treffer mit diesem Element machen doppelten Schaden. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
+	ELTElement Weakness = ELTElement::None;
+
+	/** Treffer mit diesem Element machen halben Schaden. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
+	ELTElement Resistance = ELTElement::None;
+
+	/** z. B. Boss: Flucht nicht möglich. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
+	bool bBlocksFlee = false;
+};
+
+/** Zeile in DT_Techniques. */
+USTRUCT(BlueprintType)
+struct FLTTechniqueRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
+	ELTTechniqueKind Kind = ELTTechniqueKind::Physical;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
+	ELTElement Element = ELTElement::None;
+
+	/** Multiplikator auf Angriffswert * 2. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
+	float Power = 1.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
+	int32 MPCost = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
+	ELTTargetScope Scope = ELTTargetScope::SingleEnemy;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
+	int32 UnlockLevel = 1;
+};
+
+/** Zeile in DT_Items. */
+USTRUCT(BlueprintType)
+struct FLTItemRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
+	ELTItemEffect Effect = ELTItemEffect::RestoreHP;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
+	int32 Amount = 0;
 };

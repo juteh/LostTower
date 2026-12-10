@@ -36,6 +36,8 @@ void ULTCombatantComponent::InitFromEnemyRow(const FLTEnemyRow& Row)
 	Stats.HP = Stats.MaxHP;
 	DisplayName = Row.DisplayName;
 	ExperienceReward = Row.ExperienceReward;
+	Weakness = Row.Weakness;
+	Resistance = Row.Resistance;
 }
 
 void ULTCombatantComponent::ApplyHeroLevel(int32 Level, UCurveTable* Growth)
@@ -47,4 +49,21 @@ void ULTCombatantComponent::ApplyHeroLevel(int32 Level, UCurveTable* Growth)
 	}
 	LTLeveling::ApplyLevelStats(Stats, Level, *Growth);
 	OnHealthChanged.Broadcast(Stats.HP, Stats.MaxHP);
+}
+
+bool ULTCombatantComponent::SpendMP(int32 Cost)
+{
+	if (Cost < 0 || Stats.MP < Cost)
+	{
+		return false;
+	}
+	Stats.MP -= Cost;
+	OnManaChanged.Broadcast(Stats.MP, Stats.MaxMP);
+	return true;
+}
+
+void ULTCombatantComponent::BroadcastStats()
+{
+	OnHealthChanged.Broadcast(Stats.HP, Stats.MaxHP);
+	OnManaChanged.Broadcast(Stats.MP, Stats.MaxMP);
 }

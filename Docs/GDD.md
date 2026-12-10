@@ -133,7 +133,7 @@ Abwesend: Wochenende 12./13.12., Weihnachten (24.–26.12.), Silvester/Neujahr. 
 |---|---|
 | 10.–11.12. | ✅ Git-Setup, Ordnerstruktur, Graybox-Level, Third-Person-Held |
 | 14.–18.12. | ✅ **Meilenstein 1 – Kampf-Prototyp:** Kontakt → Arena → Zugreihenfolge → Angriff/Verteidigen → Sieg → EP/Level-Up *(erledigt am 10.12.2026)* |
-| 21.–30.12. (optional) | Techniken & Elemente, Items, Inventar/Ausrüstung, Pausenmenü, Behavior Tree in der Welt |
+| 21.–30.12. (optional) | ✅ Techniken & Elemente, Items, Flucht *(erledigt am 10.12.2026)* · offen: Inventar/Ausrüstung, Pausenmenü, Behavior Tree in der Welt |
 | 02.–09.01. | Welt: Landscape, PCG, Megascans, Licht, MetaHuman, Gegner-Assets, Lagerfeuer/Speichern |
 | 10.–15.01. | Boss, Sequencer, Niagara, MetaSounds, Performance-Analyse |
 | 16.–19.01. | Build, Trailer, Projektseite, Puffer |

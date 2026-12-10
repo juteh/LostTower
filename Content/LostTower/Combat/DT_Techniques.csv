@@ -1,0 +1,8 @@
+---,DisplayName,Kind,Element,Power,MPCost,Scope,UnlockLevel
+Fireball,Feuerball,Magic,Fire,1.5,3,SingleEnemy,1
+PowerStrike,Kraftschlag,Physical,None,1.5,3,SingleEnemy,2
+IceShard,Eissplitter,Magic,Ice,1.5,3,SingleEnemy,3
+Thunderbolt,Blitzschlag,Magic,Lightning,1.5,4,SingleEnemy,4
+Whirlwind,Wirbelklinge,Physical,None,0.8,6,AllEnemies,5
+FireStorm,Flammensturm,Magic,Fire,1.2,10,AllEnemies,7
+ThunderStorm,Donnersturm,Magic,Lightning,1.5,14,AllEnemies,9
