@@ -19,6 +19,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FLTOnBattleEnded, bool, bVictory,
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLTOnActionUsed, ULTCombatantComponent*, User, FText, ActionName);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLTOnElementHit, ULTCombatantComponent*, Target, float, Multiplier);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FLTOnHeroRevived);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FLTOnReturnedToWorld);
 
 class ULTInventoryComponent;
 struct FLTTechniqueRow;
@@ -90,6 +91,10 @@ public:
 	/** Eine Wiederbelebungsfeder hat den Helden gerettet. */
 	UPROPERTY(BlueprintAssignable, Category = "Battle")
 	FLTOnHeroRevived OnHeroRevived;
+
+	/** Held ist wieder in der Welt (nach Sieg oder Flucht), Immunität läuft. */
+	UPROPERTY(BlueprintAssignable, Category = "Battle")
+	FLTOnReturnedToWorld OnReturnedToWorld;
 
 	// --- API ---
 
@@ -175,8 +180,9 @@ private:
 	void ResolveTechniqueHit(const FLTTechniqueRow& Technique, ULTCombatantComponent* Target);
 	/** true, wenn eine Feder verbraucht und der Held wiederbelebt wurde. */
 	bool TryReviveHero();
-	/** Held zurück in die Welt, HUD weg, Immunität. Overworld-Gegner nur bei Sieg zerstören. */
-	void ReturnToWorld(bool bDestroyOverworldEnemy);
+	/** Held zurück in die Welt, HUD weg, Immunität. Sieg: Overworld-Gegner besiegt (oder zerstört ohne
+	 *  LTOverworldEnemyComponent); sonst kehrt er heim. */
+	void ReturnToWorld(bool bVictory);
 	ULTInventoryComponent* GetHeroInventory() const;
 	const FLTTechniqueRow* FindTechnique(FName Technique) const;
 	const FLTItemRow* FindItem(FName Item) const;

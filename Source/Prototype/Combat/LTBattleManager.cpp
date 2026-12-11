@@ -1,4 +1,5 @@
 #include "Combat/LTBattleManager.h"
+#include "AI/LTOverworldEnemyComponent.h"
 #include "Combat/LTBattleArena.h"
 #include "Combat/LTCombatantComponent.h"
 #include "Combat/LTCombatMath.h"
@@ -243,7 +244,7 @@ void ALTBattleManager::FinishBattle()
 	ReturnToWorld(true);
 }
 
-void ALTBattleManager::ReturnToWorld(bool bDestroyOverworldEnemy)
+void ALTBattleManager::ReturnToWorld(bool bVictory)
 {
 	GetWorldTimerManager().ClearTimer(EnemyTurnTimer);
 
@@ -254,9 +255,24 @@ void ALTBattleManager::ReturnToWorld(bool bDestroyOverworldEnemy)
 			Enemy->Destroy();
 		}
 	}
-	if (bDestroyOverworldEnemy && IsValid(CurrentOverworldEnemy))
+	if (IsValid(CurrentOverworldEnemy))
 	{
-		CurrentOverworldEnemy->Destroy();
+		ULTOverworldEnemyComponent* WorldEnemy = CurrentOverworldEnemy->FindComponentByClass<ULTOverworldEnemyComponent>();
+		if (bVictory)
+		{
+			if (WorldEnemy)
+			{
+				WorldEnemy->SetDefeated();
+			}
+			else
+			{
+				CurrentOverworldEnemy->Destroy();
+			}
+		}
+		else if (WorldEnemy)
+		{
+			WorldEnemy->ReturnHome();
+		}
 	}
 
 	if (HeroPawn)
@@ -289,6 +305,7 @@ void ALTBattleManager::ReturnToWorld(bool bDestroyOverworldEnemy)
 	CurrentOverworldEnemy = nullptr;
 	HeroPawn = nullptr;
 	State = ELTBattleState::Idle;
+	OnReturnedToWorld.Broadcast();
 }
 
 int32 ALTBattleManager::SumExperience(const TArray<ULTCombatantComponent*>& Enemies)
