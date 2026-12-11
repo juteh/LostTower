@@ -7,6 +7,7 @@
 #include "Items/LTEquipmentComponent.h"
 #include "Items/LTInventoryComponent.h"
 #include "Save/LTSave.h"
+#include "World/LTCampfire.h"
 #include "Engine/CurveTable.h"
 #include "Engine/DataTable.h"
 
@@ -137,6 +138,17 @@ bool FLTSaveRegistryArrayTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("ToArray"), Registry.ToArray().Num(), 2);
 	Registry.SetFrom({});
 	TestFalse(TEXT("leer nach SetFrom({})"), Registry.Contains(TEXT("A")));
+	return true;
+}
+
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTCampfireFacingTest, "LostTower.Save.PromptFacesCamera", LTTestM3a::Flags)
+bool FLTCampfireFacingTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("Kamera auf +Y -> Gier 90"), ALTCampfire::FacingYaw(FVector::ZeroVector, FVector(0, 500, 300)).Yaw, 90.0, 0.01);
+	TestEqual(TEXT("Kamera auf -X -> Gier 180"), FMath::Abs(ALTCampfire::FacingYaw(FVector(100, 0, 0), FVector(-400, 0, 0)).Yaw), 180.0, 0.01);
+	TestEqual(TEXT("keine Neigung"), ALTCampfire::FacingYaw(FVector::ZeroVector, FVector(100, 0, 900)).Pitch, 0.0, 0.01);
+	TestEqual(TEXT("gleiche Position -> Null"), ALTCampfire::FacingYaw(FVector(5, 5, 5), FVector(5, 5, 5)), FRotator::ZeroRotator);
 	return true;
 }
 

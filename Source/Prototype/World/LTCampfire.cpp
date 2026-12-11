@@ -7,13 +7,16 @@
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/GameInstance.h"
+#include "Kismet/GameplayStatics.h"
 #include "GameFramework/Pawn.h"
 #include "TimerManager.h"
 
 ALTCampfire::ALTCampfire()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 
 	InteractRange = CreateDefaultSubobject<USphereComponent>(TEXT("InteractRange"));
 	InteractRange->InitSphereRadius(250.0f);
@@ -113,6 +116,26 @@ void ALTCampfire::ShowPrompt(bool bVisible, const FText& Text)
 {
 	PromptText->SetText(Text);
 	PromptText->SetHiddenInGame(!bVisible);
+	SetActorTickEnabled(bVisible);
+}
+
+FRotator ALTCampfire::FacingYaw(const FVector& From, const FVector& To)
+{
+	const FVector Dir = To - From;
+	if (Dir.IsNearlyZero())
+	{
+		return FRotator::ZeroRotator;
+	}
+	return FRotator(0.0, Dir.Rotation().Yaw, 0.0);
+}
+
+void ALTCampfire::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (const APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
+	{
+		PromptText->SetWorldRotation(FacingYaw(PromptText->GetComponentLocation(), Camera->GetCameraLocation()));
+	}
 }
 
 void ALTCampfire::RestorePromptAfterMessage()

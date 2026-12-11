@@ -60,6 +60,11 @@ public:
 	virtual void Interact_Implementation(APawn* Hero) override;
 	virtual FText GetInteractText_Implementation() const override;
 
+	/** Nur Gier-Drehung, mit der ein TextRender (Vorderseite +X) von From aus zu To blickt. */
+	static FRotator FacingYaw(const FVector& From, const FVector& To);
+
+	virtual void Tick(float DeltaSeconds) override;
+
 protected:
 	virtual void BeginPlay() override;
 
