@@ -1,4 +1,5 @@
 #include "Combat/LTBattleManager.h"
+#include "AI/LTDefeatedRegistry.h"
 #include "AI/LTOverworldEnemyComponent.h"
 #include "Combat/LTBattleArena.h"
 #include "Combat/LTCombatantComponent.h"
@@ -13,6 +14,7 @@
 #include "Components/MeshComponent.h"
 #include "Engine/CurveTable.h"
 #include "Engine/DataTable.h"
+#include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PawnMovementComponent.h"
@@ -234,7 +236,14 @@ void ALTBattleManager::FinishBattle()
 {
 	if (State == ELTBattleState::Defeat)
 	{
-		UGameplayStatics::OpenLevel(this, FName(UGameplayStatics::GetCurrentLevelName(this)));
+		if (ULTWorldStateSubsystem* WorldState = GetGameInstance() ? GetGameInstance()->GetSubsystem<ULTWorldStateSubsystem>() : nullptr)
+		{
+			WorldState->RestartFromLastSave(this);
+		}
+		else
+		{
+			UGameplayStatics::OpenLevel(this, FName(UGameplayStatics::GetCurrentLevelName(this)));
+		}
 		return;
 	}
 	if (State != ELTBattleState::Victory)
