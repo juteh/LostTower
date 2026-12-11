@@ -1,0 +1,15 @@
+---,DisplayName,Slot,Strength,Magic,Defense,Speed,MaxHP,MaxMP
+Driftwood,Treibholzknüppel,Weapon,2,0,0,0,0,0
+BronzeSword,Bronzeschwert,Weapon,5,0,0,0,0,0
+RuneBlade,Runenklinge,Weapon,9,3,0,0,0,0
+WoodenShield,Holzschild,Shield,0,0,2,0,0,0
+BronzeShield,Bronzeschild,Shield,0,0,4,0,0,0
+TowerShield,Turmschild,Shield,0,0,7,-1,0,0
+LeatherCap,Lederkappe,Helmet,0,0,1,0,5,0
+BronzeHelm,Bronzehelm,Helmet,0,0,3,0,10,0
+ClothVest,Stoffweste,Armor,0,0,1,0,0,0
+LeatherArmor,Lederrüstung,Armor,0,0,4,0,10,0
+ScaleMail,Schuppenpanzer,Armor,0,0,7,-1,20,0
+ShellAmulet,Muschelamulett,Accessory,0,0,0,0,0,5
+FeatherRing,Federring,Accessory,0,0,0,2,0,0
+MageRing,Magierring,Accessory,0,4,0,0,0,10

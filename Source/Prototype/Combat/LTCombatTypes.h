@@ -173,3 +173,82 @@ struct FLTItemRow : public FTableRowBase
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
 	int32 Amount = 0;
 };
+
+/** Ausrüstungsslots des Helden. */
+UENUM(BlueprintType)
+enum class ELTEquipSlot : uint8
+{
+	Weapon,
+	Shield,
+	Helmet,
+	Armor,
+	Accessory
+};
+
+/** Wertebonus aus Ausrüstung. */
+USTRUCT(BlueprintType)
+struct FLTStatBonus
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bonus")
+	int32 Strength = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bonus")
+	int32 Magic = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bonus")
+	int32 Defense = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bonus")
+	int32 Speed = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bonus")
+	int32 MaxHP = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Bonus")
+	int32 MaxMP = 0;
+};
+
+/** Zeile in DT_Equipment. */
+USTRUCT(BlueprintType)
+struct FLTEquipmentRow : public FTableRowBase
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	FText DisplayName;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	ELTEquipSlot Slot = ELTEquipSlot::Weapon;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	int32 Strength = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	int32 Magic = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	int32 Defense = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	int32 Speed = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	int32 MaxHP = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	int32 MaxMP = 0;
+
+	FLTStatBonus ToBonus() const
+	{
+		FLTStatBonus Bonus;
+		Bonus.Strength = Strength;
+		Bonus.Magic = Magic;
+		Bonus.Defense = Defense;
+		Bonus.Speed = Speed;
+		Bonus.MaxHP = MaxHP;
+		Bonus.MaxMP = MaxMP;
+		return Bonus;
+	}
+};

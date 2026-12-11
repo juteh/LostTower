@@ -5,7 +5,9 @@
 #include "Combat/LTLeveling.h"
 #include "Combat/LTItems.h"
 #include "Combat/LTTechniques.h"
+#include "Items/LTEquipmentComponent.h"
 #include "Items/LTInventoryComponent.h"
+#include "UI/LTMenuLibrary.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/MeshComponent.h"
 #include "Engine/CurveTable.h"
@@ -382,7 +384,17 @@ bool ALTBattleManager::CheckOutcome()
 		ULTCombatantComponent* Hero = GetHeroCombatant();
 		if (HeroGrowth)
 		{
+			// Level-Up setzt Basiswerte neu: Ausrüstungsbonus vorher ab-, danach wieder aufschlagen.
+			ULTEquipmentComponent* Equipment = HeroPawn ? HeroPawn->FindComponentByClass<ULTEquipmentComponent>() : nullptr;
+			if (Equipment)
+			{
+				Equipment->RemoveAppliedBonusFrom(*Hero);
+			}
 			LevelsGained = LTLeveling::AddExperience(Hero->Stats, Experience, *HeroGrowth);
+			if (Equipment)
+			{
+				Equipment->RefreshBonusOn(*Hero);
+			}
 			Hero->OnHealthChanged.Broadcast(Hero->Stats.HP, Hero->Stats.MaxHP);
 		}
 		else
@@ -544,10 +556,7 @@ void ALTBattleManager::SubmitItem(FName Item)
 
 FText ALTBattleManager::GetItemLabel(FName Item) const
 {
-	const FLTItemRow* Row = FindItem(Item);
-	const ULTInventoryComponent* Inventory = GetHeroInventory();
-	const FText Name = Row ? Row->DisplayName : FText::FromName(Item);
-	return FText::Format(NSLOCTEXT("LostTower", "ItemLabel", "{0} x{1}"), Name, FText::AsNumber(Inventory ? Inventory->GetCount(Item) : 0));
+	return ULTMenuLibrary::GetItemLabel(ItemTable, Item, GetHeroInventory());
 }
 
 bool ALTBattleManager::CanFlee() const

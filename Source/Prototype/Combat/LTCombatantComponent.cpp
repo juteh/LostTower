@@ -1,5 +1,6 @@
 #include "Combat/LTCombatantComponent.h"
 #include "Combat/LTLeveling.h"
+#include "Items/LTEquipmentComponent.h"
 #include "Engine/CurveTable.h"
 
 ULTCombatantComponent::ULTCombatantComponent()
@@ -48,6 +49,13 @@ void ULTCombatantComponent::ApplyHeroLevel(int32 Level, UCurveTable* Growth)
 		return;
 	}
 	LTLeveling::ApplyLevelStats(Stats, Level, *Growth);
+	// Basiswerte wurden neu gesetzt: Ausrüstungsbonus neu aufschlagen.
+	if (ULTEquipmentComponent* Equipment = GetOwner() ? GetOwner()->FindComponentByClass<ULTEquipmentComponent>() : nullptr)
+	{
+		Equipment->ResetAppliedBonusOn(*this);
+		Stats.HP = Stats.MaxHP;
+		Stats.MP = Stats.MaxMP;
+	}
 	OnHealthChanged.Broadcast(Stats.HP, Stats.MaxHP);
 }
 
