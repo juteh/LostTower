@@ -54,6 +54,9 @@ public:
 
 	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Save")
 	TArray<FName> DefeatedEnemies;
+
+	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Save")
+	TArray<FName> OpenedChests;
 };
 
 /** Speichern/Laden des Heldenzustands und Rasten. */

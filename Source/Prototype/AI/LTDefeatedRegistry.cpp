@@ -61,6 +61,7 @@ bool ULTWorldStateSubsystem::SaveAtCampfire(FName CampfireId, APawn* Hero)
 	Save->MapName = FName(UGameplayStatics::GetCurrentLevelName(Hero));
 	Save->CampfireId = CampfireId;
 	Save->DefeatedEnemies = Registry.ToArray();
+	Save->OpenedChests = OpenedChests.ToArray();
 	return UGameplayStatics::SaveGameToSlot(Save, LTSave::SlotName, LTSave::UserIndex);
 }
 
@@ -76,10 +77,14 @@ void ULTWorldStateSubsystem::RestartFromLastSave(const UObject* WorldContext)
 		: nullptr;
 	if (!Save)
 	{
+		// Kein Spielstand: Level startet frisch, also auch Gegner und Truhen frisch.
+		Registry.Reset();
+		OpenedChests.Reset();
 		UGameplayStatics::OpenLevel(WorldContext, FName(UGameplayStatics::GetCurrentLevelName(WorldContext)));
 		return;
 	}
 	Registry.SetFrom(Save->DefeatedEnemies);
+	OpenedChests.SetFrom(Save->OpenedChests);
 	PendingRestore = Save;
 	UGameplayStatics::OpenLevel(WorldContext, Save->MapName);
 }

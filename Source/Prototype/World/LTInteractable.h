@@ -32,9 +32,16 @@ class PROTOTYPE_API ULTInteractionLibrary : public UBlueprintFunctionLibrary
 	GENERATED_BODY()
 
 public:
-	/** Interagiert mit dem nächsten überlappenden Interactable. false, wenn keins in Reichweite ist. */
+	/**
+	 * Offene Textbox → nächste Seite. Im Kampf → nichts.
+	 * Sonst Interaktion mit dem nächsten überlappenden Interactable. false, wenn nichts passiert ist.
+	 */
 	UFUNCTION(BlueprintCallable, Category = "Interaction")
 	static bool InteractNearest(APawn* Hero);
+
+	/** Nächstes überlappendes Interactable des Helden oder nullptr. */
+	UFUNCTION(BlueprintPure, Category = "Interaction")
+	static AActor* FindNearest(APawn* Hero);
 
 	/** Nächstes Interactable aus Kandidaten (2D-Abstand zum Ursprung). */
 	static AActor* PickNearest(const FVector& Origin, const TArray<AActor*>& Candidates);

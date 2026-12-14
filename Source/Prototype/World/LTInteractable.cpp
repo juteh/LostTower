@@ -1,5 +1,8 @@
 #include "World/LTInteractable.h"
+#include "Combat/LTBattleManager.h"
 #include "GameFramework/Pawn.h"
+#include "Kismet/GameplayStatics.h"
+#include "UI/LTTextBox.h"
 
 AActor* ULTInteractionLibrary::PickNearest(const FVector& Origin, const TArray<AActor*>& Candidates)
 {
@@ -21,15 +24,40 @@ AActor* ULTInteractionLibrary::PickNearest(const FVector& Origin, const TArray<A
 	return Best;
 }
 
+AActor* ULTInteractionLibrary::FindNearest(APawn* Hero)
+{
+	if (!Hero)
+	{
+		return nullptr;
+	}
+	TArray<AActor*> Overlapping;
+	Hero->GetOverlappingActors(Overlapping);
+	return PickNearest(Hero->GetActorLocation(), Overlapping);
+}
+
 bool ULTInteractionLibrary::InteractNearest(APawn* Hero)
 {
 	if (!Hero)
 	{
 		return false;
 	}
-	TArray<AActor*> Overlapping;
-	Hero->GetOverlappingActors(Overlapping);
-	AActor* Target = PickNearest(Hero->GetActorLocation(), Overlapping);
+	UWorld* World = Hero->GetWorld();
+	if (ULTTextBoxSubsystem* TextBox = World ? World->GetSubsystem<ULTTextBoxSubsystem>() : nullptr)
+	{
+		if (TextBox->IsOpen())
+		{
+			TextBox->Advance();
+			return true;
+		}
+	}
+	if (const ALTBattleManager* Manager = Cast<ALTBattleManager>(UGameplayStatics::GetActorOfClass(Hero, ALTBattleManager::StaticClass())))
+	{
+		if (Manager->GetState() != ELTBattleState::Idle)
+		{
+			return false;
+		}
+	}
+	AActor* Target = FindNearest(Hero);
 	if (!Target)
 	{
 		return false;

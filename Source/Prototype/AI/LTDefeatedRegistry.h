@@ -46,7 +46,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "World State")
 	int32 ResetDefeatedEnemies();
 
-	/** Schreibt Held, Level, Lagerfeuer und Besiegt-Liste in den Slot. */
+	/** Truhe einmalig geöffnet (Id = Actor-Name). Rast setzt das nicht zurück. */
+	UFUNCTION(BlueprintCallable, Category = "World State")
+	void MarkChestOpened(FName ChestId) { OpenedChests.Mark(ChestId); }
+
+	UFUNCTION(BlueprintPure, Category = "World State")
+	bool IsChestOpened(FName ChestId) const { return OpenedChests.Contains(ChestId); }
+
+	/** Schreibt Held, Level, Lagerfeuer, Besiegt-Liste und geöffnete Truhen in den Slot. */
 	UFUNCTION(BlueprintCallable, Category = "World State")
 	bool SaveAtCampfire(FName CampfireId, APawn* Hero);
 
@@ -66,6 +73,7 @@ private:
 	void RestoreHero(UWorld& World);
 
 	FLTDefeatedRegistry Registry;
+	FLTDefeatedRegistry OpenedChests;
 
 	UPROPERTY()
 	TObjectPtr<ULTSaveGame> PendingRestore;

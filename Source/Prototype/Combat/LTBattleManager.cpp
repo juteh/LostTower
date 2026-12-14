@@ -10,6 +10,7 @@
 #include "Items/LTEquipmentComponent.h"
 #include "Items/LTInventoryComponent.h"
 #include "UI/LTMenuLibrary.h"
+#include "UI/LTTextBox.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/MeshComponent.h"
 #include "Engine/CurveTable.h"
@@ -140,6 +141,12 @@ bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, 
 		Queue.Add(Id, Combatants[Id]->Stats.Speed);
 	}
 	Stream.GenerateNewSeed();
+
+	// Ein Gegner kann den lesenden (stillstehenden) Helden erreichen: Textbox vor dem Kampf schließen.
+	if (ULTTextBoxSubsystem* TextBox = GetWorld()->GetSubsystem<ULTTextBoxSubsystem>())
+	{
+		TextBox->Close();
+	}
 
 	const USceneComponent* HeroSpot = Arena->HeroSpot;
 	TeleportPawn(Hero, HeroSpot->GetComponentLocation(), HeroSpot->GetComponentRotation(), true);
