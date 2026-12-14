@@ -21,6 +21,12 @@ namespace LTCombatMath
 	/** Clamp(0.5 + 0.05 * (HeroSpeed - FastestEnemySpeed), 0.2, 0.95). */
 	PROTOTYPE_API float FleeChance(int32 HeroSpeed, int32 FastestEnemySpeed);
 
+	/** Roll in [0,1): Roll < SpecialChance → Charge, sonst Attack. */
+	PROTOTYPE_API ELTEnemyAction ChooseEnemyAction(float SpecialChance, float Roll);
+
+	/** Max(1, RoundToInt(BaseDamage * Multiplier)). */
+	PROTOTYPE_API int32 ChargedDamage(int32 BaseDamage, float Multiplier);
+
 	/** Defeat hat Vorrang vor Victory. */
 	PROTOTYPE_API ELTBattleOutcome EvaluateOutcome(const TArray<FLTCombatStats>& Heroes, const TArray<FLTCombatStats>& Enemies);
 }

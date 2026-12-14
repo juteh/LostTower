@@ -369,7 +369,25 @@ void ALTBattleManager::ExecuteEnemyTurn()
 
 	if (CurrentActor && CurrentActor->IsAlive())
 	{
-		ResolveAttack(CurrentActor, GetHeroCombatant());
+		switch (CurrentActor->NextEnemyAction(Stream.FRand()))
+		{
+		case ELTEnemyAction::Charge:
+			// Vorwarnung: eine Runde Zeit zum Verteidigen.
+			OnActionUsed.Broadcast(CurrentActor, NSLOCTEXT("LostTower", "ActionCharge", "sammelt Kraft …"));
+			break;
+		case ELTEnemyAction::ChargedStrike:
+		{
+			ULTCombatantComponent* Hero = GetHeroCombatant();
+			OnActionUsed.Broadcast(CurrentActor, NSLOCTEXT("LostTower", "ActionChargedStrike", "Wuchtschlag"));
+			const int32 Base = LTCombatMath::PhysicalDamage(
+				CurrentActor->Stats.Strength, Hero->Stats.Defense, Hero->bDefending, LTCombatMath::RollVariance(Stream));
+			ApplyDamage(Hero, LTCombatMath::ChargedDamage(Base, CurrentActor->GetChargeMultiplier()));
+			break;
+		}
+		default:
+			ResolveAttack(CurrentActor, GetHeroCombatant());
+			break;
+		}
 	}
 	if (!CheckOutcome())
 	{
@@ -629,6 +647,11 @@ void ALTBattleManager::ApplyDamage(ULTCombatantComponent* Target, int32 Damage)
 
 	if (Target->IsAlive())
 	{
+		// Phase 2: einmalig unter der Wut-Schwelle (nur lebende Gegner).
+		if (Target->Team == ELTTeam::Enemy && Target->TryEnrage())
+		{
+			OnActionUsed.Broadcast(Target, NSLOCTEXT("LostTower", "ActionEnrage", "gerät in Wut!"));
+		}
 		return;
 	}
 	if (Target->Team == ELTTeam::Enemy)

@@ -66,6 +66,16 @@ namespace LTCombatMath
 		return FMath::Clamp(0.5f + 0.05f * (HeroSpeed - FastestEnemySpeed), 0.2f, 0.95f);
 	}
 
+	ELTEnemyAction ChooseEnemyAction(float SpecialChance, float Roll)
+	{
+		return Roll < SpecialChance ? ELTEnemyAction::Charge : ELTEnemyAction::Attack;
+	}
+
+	int32 ChargedDamage(int32 BaseDamage, float Multiplier)
+	{
+		return FMath::Max(1, FMath::RoundToInt(BaseDamage * Multiplier));
+	}
+
 	ELTBattleOutcome EvaluateOutcome(const TArray<FLTCombatStats>& Heroes, const TArray<FLTCombatStats>& Enemies)
 	{
 		if (AllDown(Heroes))

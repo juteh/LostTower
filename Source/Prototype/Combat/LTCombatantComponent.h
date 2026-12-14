@@ -65,7 +65,35 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Combat")
 	bool IsAlive() const;
 
+	/** Übernimmt Werte und Boss-Daten der Zeile und setzt Aufladung/Wut zurück. */
 	void InitFromEnemyRow(const FLTEnemyRow& Row);
+
+	/** Sammelt der Gegner gerade Kraft? Dann ist der nächste Zug ein ChargedStrike. */
+	UPROPERTY(BlueprintReadOnly, Category = "Combat|Boss")
+	bool bCharging = false;
+
+	/** Wut (Phase 2) ist eingetreten. */
+	UPROPERTY(BlueprintReadOnly, Category = "Combat|Boss")
+	bool bEnraged = false;
+
+	/** Nächste Gegneraktion; Roll in [0,1). Nach Charge folgt immer ChargedStrike. */
+	ELTEnemyAction NextEnemyAction(float Roll);
+
+	/** Einmalig: lebt und HP ≤ Schwelle·MaxHP → Wut anwenden, true. Sonst false. */
+	bool TryEnrage();
+
+	float GetChargeMultiplier() const { return ChargeMultiplier; }
+
+private:
+	float SpecialChance = 0.f;
+	float ChargeMultiplier = 2.f;
+	float EnrageThreshold = 0.f;
+	float EnrageStrengthBonus = 0.f;
+	float EnrageSpecialChance = 0.f;
+	ELTElement EnrageWeakness = ELTElement::None;
+	ELTElement EnrageResistance = ELTElement::None;
+
+public:
 
 	/** Setzt die Werte des Helden auf das angegebene Level aus der Curve Table. */
 	UFUNCTION(BlueprintCallable, Category = "Combat")

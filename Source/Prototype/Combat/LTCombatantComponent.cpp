@@ -1,4 +1,5 @@
 #include "Combat/LTCombatantComponent.h"
+#include "Combat/LTCombatMath.h"
 #include "Combat/LTLeveling.h"
 #include "Items/LTEquipmentComponent.h"
 #include "Engine/CurveTable.h"
@@ -39,6 +40,41 @@ void ULTCombatantComponent::InitFromEnemyRow(const FLTEnemyRow& Row)
 	ExperienceReward = Row.ExperienceReward;
 	Weakness = Row.Weakness;
 	Resistance = Row.Resistance;
+	SpecialChance = Row.SpecialChance;
+	ChargeMultiplier = Row.ChargeMultiplier;
+	EnrageThreshold = Row.EnrageThreshold;
+	EnrageStrengthBonus = Row.EnrageStrengthBonus;
+	EnrageSpecialChance = Row.EnrageSpecialChance;
+	EnrageWeakness = Row.EnrageWeakness;
+	EnrageResistance = Row.EnrageResistance;
+	bCharging = false;
+	bEnraged = false;
+}
+
+ELTEnemyAction ULTCombatantComponent::NextEnemyAction(float Roll)
+{
+	if (bCharging)
+	{
+		bCharging = false;
+		return ELTEnemyAction::ChargedStrike;
+	}
+	const ELTEnemyAction Action = LTCombatMath::ChooseEnemyAction(SpecialChance, Roll);
+	bCharging = Action == ELTEnemyAction::Charge;
+	return Action;
+}
+
+bool ULTCombatantComponent::TryEnrage()
+{
+	if (bEnraged || EnrageThreshold <= 0.f || !IsAlive() || Stats.HP > Stats.MaxHP * EnrageThreshold)
+	{
+		return false;
+	}
+	bEnraged = true;
+	Stats.Strength = FMath::RoundToInt(Stats.Strength * (1.f + EnrageStrengthBonus));
+	SpecialChance = EnrageSpecialChance;
+	Weakness = EnrageWeakness;
+	Resistance = EnrageResistance;
+	return true;
 }
 
 void ULTCombatantComponent::ApplyHeroLevel(int32 Level, UCurveTable* Growth)

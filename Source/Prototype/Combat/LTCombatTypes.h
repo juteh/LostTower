@@ -38,6 +38,17 @@ enum class ELTElement : uint8
 	Lightning
 };
 
+/** Aktion eines Gegners in seinem Zug. */
+UENUM(BlueprintType)
+enum class ELTEnemyAction : uint8
+{
+	Attack,
+	/** Kraft sammeln (Vorwarnung), kein Schaden. */
+	Charge,
+	/** Aufgeladener Schlag im Zug nach Charge. */
+	ChargedStrike
+};
+
 UENUM(BlueprintType)
 enum class ELTTechniqueKind : uint8
 {
@@ -127,6 +138,34 @@ struct FLTEnemyRow : public FTableRowBase
 	/** z. B. Boss: Flucht nicht möglich. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy")
 	bool bBlocksFlee = false;
+
+	/** Chance (0–1) pro Zug, statt anzugreifen Kraft zu sammeln. 0 = greift immer an. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss", meta = (ClampMin = "0", ClampMax = "1"))
+	float SpecialChance = 0.f;
+
+	/** Schadensfaktor des aufgeladenen Schlags im Zug nach dem Kraftsammeln. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss", meta = (ClampMin = "1"))
+	float ChargeMultiplier = 2.f;
+
+	/** Anteil der Max-HP, ab dem (≤) der Gegner einmalig in Wut gerät. 0 = nie. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss", meta = (ClampMin = "0", ClampMax = "1"))
+	float EnrageThreshold = 0.f;
+
+	/** Stärke-Zuwachs in Wut als Anteil (0,3 = +30 %). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss", meta = (ClampMin = "0"))
+	float EnrageStrengthBonus = 0.f;
+
+	/** Spezialchance in Wut (ersetzt SpecialChance). */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss", meta = (ClampMin = "0", ClampMax = "1"))
+	float EnrageSpecialChance = 0.f;
+
+	/** Neue Schwäche in Wut. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss")
+	ELTElement EnrageWeakness = ELTElement::None;
+
+	/** Neue Resistenz in Wut. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Boss")
+	ELTElement EnrageResistance = ELTElement::None;
 };
 
 /** Zeile in DT_Techniques. */
