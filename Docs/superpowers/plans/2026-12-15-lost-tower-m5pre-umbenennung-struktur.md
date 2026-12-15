@@ -33,20 +33,23 @@ Ziel unter `/Game/LostTower/`:
   - Ruling: L_Island-Umzug brach die Landscape-Nanite-Referenz (privates Objekt im alten Paket) → Nanite aus, speichern, Map neu laden, Nanite an, speichern. Bei künftigen Map-Umzügen mit Landscape genauso vorgehen.
   - Ruling: DT_Enemies hatte CT_HeroGrowth.csv als Quelle → als `Combat/Data/DT_Enemies.csv` exportiert und als Quelle gesetzt.
 - [x] Liste unbenutzter Template-Reste (`ThirdPerson`, `LevelPrototyping`) → Nutzer löscht. CSV-Quellen auf Platte mitverschieben.
-- [ ] Commit `refactor: feature-based content structure`.
+- [x] Commit `refactor: feature-based content structure`.
 
 ### Task 4: C++-Modul LostTower + Public/Private
-- [ ] `Source/Prototype` → `Source/LostTower`, Domänen je `Public/<Domäne>` (Header) und `Private/<Domäne>` (cpp), Tests → `Private/Tests`.
-- [ ] `LostTower.Build.cs`, `LostTower.Target.cs`, `LostTowerEditor.Target.cs`, Modul-cpp, `PROTOTYPE_API` → `LOSTTOWER_API`, Epic-Copyright-Header entfernen.
-- [ ] Includes an neue Pfade anpassen (`PublicIncludePaths` auf `Public`, Includes bleiben `"Combat/..."`).
-- [ ] Tests mit `#if WITH_DEV_AUTOMATION_TESTS` umschließen.
-- [ ] `DefaultEngine.ini`: `+PackageRedirects` für `/Script/Prototype`, GameName-Redirects auf `/Script/LostTower`. uproject-Modulname.
-- [ ] Nutzer: Editor zu, `Prototype.uproject` → `LostTower.uproject`, Ordner → `LostTower`, alte sln/Binaries/Intermediate löschen, Projektdateien generieren, Rider-Build, Editor öffnen.
-- [ ] Prüfen: Blueprints kompilieren, alle Tests `LostTower.*` grün, PIE-Kurztest.
+- [x] `Source/Prototype` → `Source/LostTower`, Domänen je `Public/<Domäne>` (Header) und `Private/<Domäne>` (cpp), Tests → `Private/Tests`.
+- [x] `LostTower.Build.cs`, `LostTower.Target.cs`, `LostTowerEditor.Target.cs`, Modul-cpp, `PROTOTYPE_API` → `LOSTTOWER_API`, Epic-Copyright-Header entfernen.
+- [x] Includes an neue Pfade anpassen (`PublicIncludePaths` auf `Public`, Includes bleiben `"Combat/..."`).
+- [x] Tests mit `#if (waren schon abgesichert) WITH_DEV_AUTOMATION_TESTS` umschließen.
+- [x] `DefaultEngine.ini`: `+PackageRedirects` für `/Script/Prototype`, GameName-Redirects auf `/Script/LostTower`. uproject-Modulname.
+- [x] Nutzer: Editor zu, `Prototype.uproject` → `LostTower.uproject`, Ordner → `LostTower`, alte sln/Binaries/Intermediate löschen, Projektdateien generieren, Rider-Build, Editor öffnen.
+- [x] Prüfen: Blueprints kompilieren, alle Tests `LostTower.*` grün, PIE-Kurztest.
+  - Ergebnis: 27 Assets unter `/Game/LostTower` laden/kompilieren, alle C++-Eltern und RowStructs auf `/Script/LostTower`; 67/67 Tests grün; PIE L_Graybox: Kampf (Sieg), Truhe, Lagerfeuer (Save-Slot `LostTower`) ok.
+  - Befund (vorher schon da, nicht durch Umbenennung): `WBP_BattleHUD` warnt „Input pin Manager … no longer exists on node Create Widget“.
+  - Befund: `BP_Hero` erbt von `/Game/ThirdPerson/.../BP_ThirdPersonCharacter`, `BP_LostTowerGameMode` von `BP_ThirdPersonGameMode` → `ThirdPerson` ist **nicht** ungenutzt.
 - [ ] Commit `refactor: rename module to LostTower with public/private split`.
 
 ### Task 5: Memory-Umzug
-- [ ] Memory-Dateien in den neuen Projektpfad-Ordner kopieren; Pfade darin aktualisieren.
+- [x] Memory-Dateien in den neuen Projektpfad-Ordner kopieren; Pfade darin aktualisieren.
 
 ### Task 6: Code-Review
 - [ ] Review des gesamten `Source/LostTower`, Funde als Liste an Nutzer; nur Freigegebenes umsetzen.
