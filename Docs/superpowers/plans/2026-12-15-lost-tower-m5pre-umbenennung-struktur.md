@@ -13,10 +13,10 @@
 
 ### Task 1+2: Staging für Fremdinhalt
 - [x] Abhängigkeitsanalyse L_Island/L_Graybox (Ergebnis: MW-Auto-Material ~415 MB genutzt → Staging statt Ausdünnen).
-- [ ] Fremd-Assets ermitteln, die L_Graybox/LostTower-Content/Effects/Fog schon nutzen (außer MW-Auto-Material) → in Feature-Ordner übernehmen.
-- [ ] `Fab`, `Megascans`, `MSPresets`, `MWLandscapeAutoMaterial`, `AutoLandscape` → `/Game/_Staging/Imports/<Paket>` (Editor, Fix Up Redirectors).
-- [ ] `.gitignore`: `Content/_Staging/`. Bisher getrackte Dateien der alten Fremdordner werden als gelöscht committet.
-- [ ] L_Island lädt mit Material; Commit `chore: staging folder for external imports` (inkl. L_Island-Stand, Docs/Assets.md).
+- [x] Fremd-Assets ermitteln, die L_Graybox/LostTower-Content/Effects/Fog schon nutzen (außer MW-Auto-Material) → in Feature-Ordner übernehmen.
+- [x] `Fab`, `Megascans`, `MSPresets`, `MWLandscapeAutoMaterial`, `AutoLandscape` → `/Game/_Staging/Imports/<Paket>` (Editor, Fix Up Redirectors).
+- [x] `.gitignore`: `Content/_Staging/`. Bisher getrackte Dateien der alten Fremdordner werden als gelöscht committet.
+- [x] L_Island lädt mit Material; Commit `chore: staging folder for external imports` (inkl. L_Island-Stand, Docs/Assets.md).
 
 ### Task 3: Content-Umzug
 Ziel unter `/Game/LostTower/`:
@@ -27,10 +27,12 @@ Ziel unter `/Game/LostTower/`:
 - `VFX/Campfire/` ← `/Game/Effects` · `VFX/Fog/` ← `/Game/Fog`
 - `UI/HUD/` WBP_ExplorationHUD, WBP_BattleHUD, WBP_DamageNumber · `UI/Menus/` WBP_PauseMenu, WBP_MenuEntry, WBP_ChoiceButton, WBP_TargetButton
 - `Maps/` L_Graybox, L_Island
-- [ ] Hart kodierte Asset-Pfade in C++ (`ConstructorHelpers`, `TEXT("/Game/...")`) und Config suchen und mitziehen.
-- [ ] Verschieben (Python `EditorAssetLibrary.rename_asset`), Fix Up Redirectors, `DefaultEngine.ini` Map-Pfade.
-- [ ] Prüfen: beide Maps laden, PIE-Kurztest in L_Graybox (Kampf, Truhe, Lagerfeuer), CSV-Reimport-Pfade.
-- [ ] Liste unbenutzter Template-Reste (`ThirdPerson`, `LevelPrototyping`) → Nutzer löscht. CSV-Quellen auf Platte mitverschieben.
+- [x] Hart kodierte Asset-Pfade in C++ (`ConstructorHelpers`, `TEXT("/Game/...")`) und Config suchen und mitziehen.
+- [x] Verschieben (Python `EditorAssetLibrary.rename_asset`), Fix Up Redirectors, `DefaultEngine.ini` Map-Pfade.
+- [x] Prüfen: beide Maps laden, PIE-Kurztest in L_Graybox (Kampf, Truhe, Lagerfeuer), CSV-Reimport-Pfade.
+  - Ruling: L_Island-Umzug brach die Landscape-Nanite-Referenz (privates Objekt im alten Paket) → Nanite aus, speichern, Map neu laden, Nanite an, speichern. Bei künftigen Map-Umzügen mit Landscape genauso vorgehen.
+  - Ruling: DT_Enemies hatte CT_HeroGrowth.csv als Quelle → als `Combat/Data/DT_Enemies.csv` exportiert und als Quelle gesetzt.
+- [x] Liste unbenutzter Template-Reste (`ThirdPerson`, `LevelPrototyping`) → Nutzer löscht. CSV-Quellen auf Platte mitverschieben.
 - [ ] Commit `refactor: feature-based content structure`.
 
 ### Task 4: C++-Modul LostTower + Public/Private
