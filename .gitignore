@@ -18,6 +18,9 @@ Plugins/*/Intermediate/
 *.VC.db
 *.VC.opendb
 
+# External imports (Fab/Megascans etc.) — staging only; used assets get moved into /Game/LostTower
+Content/_Staging/
+
 # Agent scratch
 .superpowers/
 
