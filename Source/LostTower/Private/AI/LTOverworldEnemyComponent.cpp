@@ -107,6 +107,12 @@ void ULTOverworldEnemyComponent::Revive()
 		}
 		if (UBrainComponent* Brain = Controller->GetBrainComponent())
 		{
+			// Im Kampf besiegt: Das Brain wurde beim Kampfstart pausiert (HandleBattleStarted) und danach nur gestoppt.
+			// Ohne Resume bliebe der neu gestartete Baum pausiert und der Gegner stünde still.
+			if (Brain->IsPaused())
+			{
+				Brain->ResumeLogic(TEXT("Revive"));
+			}
 			Brain->RestartLogic();
 		}
 	}
