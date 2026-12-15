@@ -3,7 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
 #include "AI/LTEnemyAI.h"
-#include "AI/LTDefeatedRegistry.h"
+#include "Save/LTWorldStateSubsystem.h"
 
 namespace LTTestM2c
 {
@@ -46,7 +46,7 @@ bool FLTEnemyAIIgnoreSightingTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTWorldStateRegistryTest, "LostTower.WorldState.Registry", LTTestM2c::Flags)
 bool FLTWorldStateRegistryTest::RunTest(const FString& Parameters)
 {
-	FLTDefeatedRegistry Registry;
+	FLTIdSet Registry;
 	Registry.Mark(TEXT("A"));
 	Registry.Mark(TEXT("B"));
 	TestTrue(TEXT("A besiegt"), Registry.Contains(TEXT("A")));

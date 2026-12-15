@@ -15,10 +15,20 @@ namespace
 
 FText ULTMenuLibrary::FormatStatus(const FLTCombatStats& Stats)
 {
-	return FText::FromString(FString::Printf(
-		TEXT("Level %d\nEP %d\nHP %d/%d\nMP %d/%d\nStärke %d\nMagie %d\nVerteidigung %d\nGeschwindigkeit %d"),
-		Stats.Level, Stats.Experience, Stats.HP, Stats.MaxHP, Stats.MP, Stats.MaxMP,
-		Stats.Strength, Stats.Magic, Stats.Defense, Stats.Speed));
+	FFormatNamedArguments Args;
+	Args.Add(TEXT("Level"), Stats.Level);
+	Args.Add(TEXT("EP"), Stats.Experience);
+	Args.Add(TEXT("HP"), Stats.HP);
+	Args.Add(TEXT("MaxHP"), Stats.MaxHP);
+	Args.Add(TEXT("MP"), Stats.MP);
+	Args.Add(TEXT("MaxMP"), Stats.MaxMP);
+	Args.Add(TEXT("Strength"), Stats.Strength);
+	Args.Add(TEXT("Magic"), Stats.Magic);
+	Args.Add(TEXT("Defense"), Stats.Defense);
+	Args.Add(TEXT("Speed"), Stats.Speed);
+	return FText::Format(NSLOCTEXT("LostTower", "StatusSheet",
+		"Level {Level}\nEP {EP}\nHP {HP}/{MaxHP}\nMP {MP}/{MaxMP}\nStärke {Strength}\nMagie {Magic}\nVerteidigung {Defense}\nGeschwindigkeit {Speed}"),
+		Args);
 }
 
 FText ULTMenuLibrary::GetSlotLabel(ELTEquipSlot Slot)
@@ -41,14 +51,14 @@ TArray<ELTEquipSlot> ULTMenuLibrary::GetAllSlots()
 
 FText ULTMenuLibrary::FormatKnownTechniques(const UDataTable* Techniques, int32 Level)
 {
-	TArray<FString> Lines;
+	TArray<FText> Lines;
 	if (Techniques)
 	{
 		for (const FName& Id : LTTechniques::Available(*Techniques, Level))
 		{
 			if (const FLTTechniqueRow* Row = Techniques->FindRow<FLTTechniqueRow>(Id, TEXT("MenuTechnique"), false))
 			{
-				Lines.Add(FString::Printf(TEXT("%s (%d MP)"), *Row->DisplayName.ToString(), Row->MPCost));
+				Lines.Add(FText::Format(NSLOCTEXT("LostTower", "TechniqueLabel", "{0} ({1} MP)"), Row->DisplayName, FText::AsNumber(Row->MPCost)));
 			}
 		}
 	}
@@ -56,7 +66,7 @@ FText ULTMenuLibrary::FormatKnownTechniques(const UDataTable* Techniques, int32 
 	{
 		return NSLOCTEXT("LostTower", "NoTechniques", "Noch keine Techniken");
 	}
-	return FText::FromString(FString::Join(Lines, TEXT("\n")));
+	return FText::Join(FText::FromString(TEXT("\n")), Lines);
 }
 
 TArray<FName> ULTMenuLibrary::GetConsumableIds(const UDataTable* Items, const ULTInventoryComponent* Inventory)

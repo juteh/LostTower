@@ -2,7 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
-#include "AI/LTDefeatedRegistry.h"
+#include "Save/LTWorldStateSubsystem.h"
 #include "Combat/LTCombatantComponent.h"
 #include "Items/LTEquipmentComponent.h"
 #include "Items/LTInventoryComponent.h"
@@ -130,7 +130,7 @@ bool FLTSaveRestStatsTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTSaveRegistryArrayTest, "LostTower.Save.RegistryArray", LTTestM3a::Flags)
 bool FLTSaveRegistryArrayTest::RunTest(const FString& Parameters)
 {
-	FLTDefeatedRegistry Registry;
+	FLTIdSet Registry;
 	Registry.SetFrom({ TEXT("A"), TEXT("B") });
 	TestTrue(TEXT("A"), Registry.Contains(TEXT("A")));
 	TestTrue(TEXT("B"), Registry.Contains(TEXT("B")));

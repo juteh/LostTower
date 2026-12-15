@@ -257,6 +257,27 @@ bool FLTLevelBelowTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTLevelMissingXPRowTest, "LostTower.Leveling.MissingXPRowNoLevelUp", LTTest::Flags)
+bool FLTLevelMissingXPRowTest::RunTest(const FString& Parameters)
+{
+	UCurveTable* Growth = NewObject<UCurveTable>(GetTransientPackage());
+	Growth->CreateTableFromCSVString(
+		TEXT("Name,1,2,3\n")
+		TEXT("MaxHP,40,52,65\n")
+		TEXT("MaxMP,10,13,16\n")
+		TEXT("Strength,8,10,12\n")
+		TEXT("Magic,6,8,10\n")
+		TEXT("Defense,4,5,6\n")
+		TEXT("Speed,10,11,11\n"),
+		ERichCurveInterpMode::RCIM_Constant);
+	FLTCombatStats S;
+	LTLeveling::ApplyLevelStats(S, 1, *Growth);
+	TestEqual(TEXT("levels gained"), LTLeveling::AddExperience(S, 5, *Growth), 0);
+	TestEqual(TEXT("level"), S.Level, 1);
+	TestEqual(TEXT("experience still counted"), S.Experience, 5);
+	return true;
+}
+
 // ---------------------------------------------------------------- Combatant (Task 6)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTCombatantDamageTest, "LostTower.Combatant.ReceiveDamage", LTTest::Flags)

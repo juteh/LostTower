@@ -48,7 +48,7 @@ public:
 	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Save")
 	FName MapName;
 
-	/** Actor-Name des Lagerfeuers im Level. */
+	/** Actor-Name des Lagerfeuers im Level (siehe FLTIdSet zur Stabilität dieser Ids). */
 	UPROPERTY(SaveGame, BlueprintReadOnly, Category = "Save")
 	FName CampfireId;
 

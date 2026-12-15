@@ -2,7 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS && WITH_EDITOR
 
-#include "AI/LTDefeatedRegistry.h"
+#include "Save/LTWorldStateSubsystem.h"
 #include "Combat/LTCombatTypes.h"
 #include "Engine/DataTable.h"
 #include "Engine/GameInstance.h"

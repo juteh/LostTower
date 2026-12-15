@@ -1,5 +1,5 @@
 #include "Combat/LTBattleManager.h"
-#include "AI/LTDefeatedRegistry.h"
+#include "Save/LTWorldStateSubsystem.h"
 #include "AI/LTOverworldEnemyComponent.h"
 #include "Combat/LTBattleArena.h"
 #include "Combat/LTCombatantComponent.h"
@@ -89,6 +89,11 @@ bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, 
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	const int32 EnemyCount = FMath::Min(EnemyRows.Num(), Arena->EnemySpots.Num());
+	if (EnemyRows.Num() > EnemyCount)
+	{
+		UE_LOG(LogLTBattle, Warning, TEXT("StartBattle: %d enemies requested, but arena %s has only %d spots; extra enemies are skipped."),
+			EnemyRows.Num(), *Arena->GetName(), Arena->EnemySpots.Num());
+	}
 	for (int32 i = 0; i < EnemyCount; ++i)
 	{
 		const FLTEnemyRow* Row = EnemyTable->FindRow<FLTEnemyRow>(EnemyRows[i], TEXT("StartBattle"));
@@ -340,7 +345,8 @@ int32 ALTBattleManager::SumExperience(const TArray<ULTCombatantComponent*>& Enem
 void ALTBattleManager::AdvanceTurn()
 {
 	const int32 Id = Queue.PopNext();
-	if (!Combatants.IsValidIndex(Id))
+	if (!ensureMsgf(Combatants.IsValidIndex(Id), TEXT("AdvanceTurn: turn queue returned invalid id %d (%d combatants), battle cannot continue."),
+		Id, Combatants.Num()))
 	{
 		return;
 	}

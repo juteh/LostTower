@@ -1,5 +1,5 @@
 #include "World/LTCampfire.h"
-#include "AI/LTDefeatedRegistry.h"
+#include "Save/LTWorldStateSubsystem.h"
 #include "Combat/LTCombatantComponent.h"
 #include "Save/LTSave.h"
 #include "Components/ArrowComponent.h"

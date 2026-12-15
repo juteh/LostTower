@@ -1,10 +1,14 @@
 #include "Combat/LTLeveling.h"
 #include "Engine/CurveTable.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogLTLeveling, Log, All);
+
 namespace LTLeveling
 {
 	namespace
 	{
+		const FName XPTotalRow(TEXT("XPTotal"));
+
 		int32 CurveValue(const UCurveTable& Growth, const TCHAR* Row, int32 Level)
 		{
 			const FRealCurve* Curve = Growth.FindCurve(FName(Row), TEXT("LTLeveling"));
@@ -33,8 +37,15 @@ namespace LTLeveling
 
 	int32 AddExperience(FLTCombatStats& Stats, int32 Amount, const UCurveTable& Growth)
 	{
-		const int32 MaxExperience = CurveValue(Growth, TEXT("XPTotal"), MaxLevel);
 		Stats.Experience += FMath::Max(Amount, 0);
+		if (!Growth.FindCurve(XPTotalRow, TEXT("LTLeveling"), false))
+		{
+			// Ohne Schwellen wäre jede Schwelle 0 → sofort Maximal-Level.
+			UE_LOG(LogLTLeveling, Warning, TEXT("AddExperience: curve table %s has no row '%s', no level-up."),
+				*Growth.GetName(), *XPTotalRow.ToString());
+			return 0;
+		}
+		const int32 MaxExperience = CurveValue(Growth, TEXT("XPTotal"), MaxLevel);
 
 		int32 LevelsGained = 0;
 		while (Stats.Level < MaxLevel && Stats.Experience >= CurveValue(Growth, TEXT("XPTotal"), Stats.Level + 1))

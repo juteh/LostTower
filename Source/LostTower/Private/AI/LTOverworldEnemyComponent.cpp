@@ -1,5 +1,5 @@
 #include "AI/LTOverworldEnemyComponent.h"
-#include "AI/LTDefeatedRegistry.h"
+#include "Save/LTWorldStateSubsystem.h"
 #include "AI/LTEnemyAI.h"
 #include "Combat/LTBattleManager.h"
 #include "AIController.h"

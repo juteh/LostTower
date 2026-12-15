@@ -1,5 +1,5 @@
 #include "World/LTChest.h"
-#include "AI/LTDefeatedRegistry.h"
+#include "Save/LTWorldStateSubsystem.h"
 #include "Combat/LTCombatTypes.h"
 #include "Items/LTInventoryComponent.h"
 #include "UI/LTTextBox.h"
@@ -47,22 +47,25 @@ FText ALTChest::FormatLoot(const TMap<FName, int32>& Loot, const UDataTable* Ite
 	}
 	Ids.Sort(FNameLexicalLess());
 
-	TArray<FString> Parts;
+	TArray<FText> Parts;
 	for (const FName Id : Ids)
 	{
-		FString Name = Id.ToString();
+		FText Name = FText::FromName(Id);
 		if (const FLTItemRow* Item = Items ? Items->FindRow<FLTItemRow>(Id, TEXT("FormatLoot"), false) : nullptr)
 		{
-			Name = Item->DisplayName.ToString();
+			Name = Item->DisplayName;
 		}
 		else if (const FLTEquipmentRow* Gear = Equipment ? Equipment->FindRow<FLTEquipmentRow>(Id, TEXT("FormatLoot"), false) : nullptr)
 		{
-			Name = Gear->DisplayName.ToString();
+			Name = Gear->DisplayName;
 		}
 		const int32 Count = Loot[Id];
-		Parts.Add(Count > 1 ? FString::Printf(TEXT("%s ×%d"), *Name, Count) : Name);
+		Parts.Add(Count > 1
+			? FText::Format(NSLOCTEXT("LostTower", "LootEntryCount", "{0} ×{1}"), Name, FText::AsNumber(Count))
+			: Name);
 	}
-	return FText::FromString(TEXT("Gefunden: ") + FString::Join(Parts, TEXT(", ")));
+	return FText::Format(NSLOCTEXT("LostTower", "ChestFound", "Gefunden: {0}"),
+		FText::Join(NSLOCTEXT("LostTower", "ListSeparator", ", "), Parts));
 }
 
 void ALTChest::BeginPlay()

@@ -52,4 +52,18 @@ Ziel unter `/Game/LostTower/`:
 - [x] Memory-Dateien in den neuen Projektpfad-Ordner kopieren; Pfade darin aktualisieren.
 
 ### Task 6: Code-Review
-- [ ] Review des gesamten `Source/LostTower`, Funde als Liste an Nutzer; nur Freigegebenes umsetzen.
+- [x] Review des gesamten `Source/LostTower`, Funde als Liste an Nutzer; nur Freigegebenes umsetzen.
+- [x] Nutzer gab alle 9 Punkte frei; umgesetzt:
+  1. `AI/LTDefeatedRegistry.*` → `Save/LTWorldStateSubsystem.*`, `FLTDefeatedRegistry` → `FLTIdSet`, Member `Registry` → `DefeatedEnemies`.
+  2. Build.cs ohne `EnhancedInput`, `NavigationSystem`.
+  3. `LogTemp` → `LogLTCombatant`.
+  4. `AddExperience`: fehlt `XPTotal`, kein Level-Up + Warnung (Test `LostTower.Leveling.MissingXPRowNoLevelUp`).
+  5. `StartBattle`: Warnung bei mehr Gegnern als Arena-Plätzen.
+  6. `AdvanceTurn`: `ensureMsgf` bei ungültiger Id.
+  7. Ruling: nur dokumentiert (Kommentar an `FLTIdSet`, `ULTSaveGame::CampfireId`) statt fester Id-Property – Property hätte Save-Format und alle platzierten Actors geändert.
+  8. `FormatLoot`, `FormatStatus`, `FormatKnownTechniques` über `NSLOCTEXT`/`FText::Format`, Ausgabe unverändert (Tests prüfen den Wortlaut). `LTEquipment::FormatBonus` bleibt FString (reine Logik).
+  9. `WBP_BattleHUD`: CreateWidget-Knoten (WBP_TargetButton) mit verwaistem `Manager`-Pin neu erzeugt, kompiliert ohne Warnung, gespeichert.
+  - Ruling: Rot von Punkt 4 nicht im Editor beobachtbar (verschobene UCLASS-Header → Full Build statt Live Coding); alter Code lieferte Schwelle 0 → Test wäre rot.
+- [x] Nutzer: Editor zu, Rider-Build, Editor öffnen. Dann: alle `LostTower.*` grün (68/68), 27 Assets kompilieren mit Warnings-as-Errors, PIE L_Graybox: Truhe (neuer Fundtext), Status-/Technikmenü, Niederlage → Neustart am Lagerfeuer, Rasten speichert; Log ohne ensure/Fehler.
+  - Test `MissingXPRowNoLevelUp`: Mini-Tabelle um Strength/Magic/Defense/Speed ergänzt (nur noch die beabsichtigte Warnung), per Live Coding.
+- [ ] Commit `refactor: apply code review findings`.

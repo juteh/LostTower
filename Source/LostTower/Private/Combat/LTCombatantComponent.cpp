@@ -4,6 +4,8 @@
 #include "Items/LTEquipmentComponent.h"
 #include "Engine/CurveTable.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogLTCombatant, Log, All);
+
 ULTCombatantComponent::ULTCombatantComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -81,7 +83,7 @@ void ULTCombatantComponent::ApplyHeroLevel(int32 Level, UCurveTable* Growth)
 {
 	if (!Growth)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("ApplyHeroLevel: no growth curve table set on %s"), *GetNameSafe(GetOwner()));
+		UE_LOG(LogLTCombatant, Warning, TEXT("ApplyHeroLevel: no growth curve table set on %s"), *GetNameSafe(GetOwner()));
 		return;
 	}
 	LTLeveling::ApplyLevelStats(Stats, Level, *Growth);

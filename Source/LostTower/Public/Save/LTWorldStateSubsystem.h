@@ -3,13 +3,20 @@
 #include "CoreMinimal.h"
 #include "Engine/World.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "LTDefeatedRegistry.generated.h"
+#include "LTWorldStateSubsystem.generated.h"
 
 class APawn;
 class ULTSaveGame;
 
-/** Menge besiegter Overworld-Gegner (Id = Actor-Name im Level). */
-struct LOSTTOWER_API FLTDefeatedRegistry
+/**
+ * Menge von Welt-Ids (Actor-Name im Level), z. B. besiegte Gegner oder geöffnete Truhen.
+ *
+ * Achtung Level-Design: Die Id ist der interne Actor-Name (GetFName, z. B. "BP_Chest_C_1"), nicht das Label im Outliner.
+ * Wird ein Gegner, eine Truhe oder ein Lagerfeuer gelöscht und neu platziert oder dupliziert, bekommt er einen neuen
+ * Namen – vorhandene Spielstände erkennen ihn dann nicht mehr (Truhe wieder voll, Gegner wieder da, Respawn am Level-Start).
+ * Platzierte Actors deshalb verschieben statt neu anlegen, sobald Spielstände erhalten bleiben sollen.
+ */
+struct LOSTTOWER_API FLTIdSet
 {
 	TSet<FName> Ids;
 
@@ -72,8 +79,8 @@ private:
 	void HandleWorldBeginPlay(TWeakObjectPtr<UWorld> World);
 	void RestoreHero(UWorld& World);
 
-	FLTDefeatedRegistry Registry;
-	FLTDefeatedRegistry OpenedChests;
+	FLTIdSet DefeatedEnemies;
+	FLTIdSet OpenedChests;
 
 	UPROPERTY()
 	TObjectPtr<ULTSaveGame> PendingRestore;

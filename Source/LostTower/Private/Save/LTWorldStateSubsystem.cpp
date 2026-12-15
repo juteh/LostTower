@@ -1,4 +1,4 @@
-#include "AI/LTDefeatedRegistry.h"
+#include "Save/LTWorldStateSubsystem.h"
 #include "Combat/LTBattleManager.h"
 #include "Combat/LTCombatantComponent.h"
 #include "Items/LTEquipmentComponent.h"
@@ -11,7 +11,7 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogLTWorldState, Log, All);
 
-int32 FLTDefeatedRegistry::Reset()
+int32 FLTIdSet::Reset()
 {
 	const int32 Count = Ids.Num();
 	Ids.Reset();
@@ -32,17 +32,17 @@ void ULTWorldStateSubsystem::Deinitialize()
 
 void ULTWorldStateSubsystem::MarkDefeated(FName EnemyId)
 {
-	Registry.Mark(EnemyId);
+	DefeatedEnemies.Mark(EnemyId);
 }
 
 bool ULTWorldStateSubsystem::IsDefeated(FName EnemyId) const
 {
-	return Registry.Contains(EnemyId);
+	return DefeatedEnemies.Contains(EnemyId);
 }
 
 int32 ULTWorldStateSubsystem::ResetDefeatedEnemies()
 {
-	const int32 Count = Registry.Reset();
+	const int32 Count = DefeatedEnemies.Reset();
 	OnEnemiesReset.Broadcast();
 	return Count;
 }
@@ -60,7 +60,7 @@ bool ULTWorldStateSubsystem::SaveAtCampfire(FName CampfireId, APawn* Hero)
 	LTSave::CaptureHero(*Combatant, *Inventory, Hero->FindComponentByClass<ULTEquipmentComponent>(), Save->Hero);
 	Save->MapName = FName(UGameplayStatics::GetCurrentLevelName(Hero));
 	Save->CampfireId = CampfireId;
-	Save->DefeatedEnemies = Registry.ToArray();
+	Save->DefeatedEnemies = DefeatedEnemies.ToArray();
 	Save->OpenedChests = OpenedChests.ToArray();
 	return UGameplayStatics::SaveGameToSlot(Save, LTSave::SlotName, LTSave::UserIndex);
 }
@@ -78,12 +78,12 @@ void ULTWorldStateSubsystem::RestartFromLastSave(const UObject* WorldContext)
 	if (!Save)
 	{
 		// Kein Spielstand: Level startet frisch, also auch Gegner und Truhen frisch.
-		Registry.Reset();
+		DefeatedEnemies.Reset();
 		OpenedChests.Reset();
 		UGameplayStatics::OpenLevel(WorldContext, FName(UGameplayStatics::GetCurrentLevelName(WorldContext)));
 		return;
 	}
-	Registry.SetFrom(Save->DefeatedEnemies);
+	DefeatedEnemies.SetFrom(Save->DefeatedEnemies);
 	OpenedChests.SetFrom(Save->OpenedChests);
 	PendingRestore = Save;
 	UGameplayStatics::OpenLevel(WorldContext, Save->MapName);
