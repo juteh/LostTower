@@ -5,13 +5,31 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "LTWorldStateSubsystem.generated.h"
 
+class AActor;
 class APawn;
 class ULTSaveGame;
 
+/** Welt-Ids: "<MapName>.<ActorName>", damit gleiche Actor-Namen in verschiedenen Maps sich nicht überschreiben. */
+namespace LTWorldIds
+{
+	/** Ohne MapName nur der Actor-Name. */
+	LOSTTOWER_API FName MakeId(FStringView MapName, FName ActorName);
+
+	/** Id des Actors in seiner aktuellen Map (ohne PIE-Präfix). */
+	LOSTTOWER_API FName ForActor(const AActor& Actor);
+}
+
+/** Map-Wechsel über Zonen-Tore. */
+namespace LTTravel
+{
+	/** OpenLevel-Option für den Ankunftspunkt ("Portal=<Tag>", wählt PlayerStart mit diesem PlayerStartTag); leer ohne Tag. */
+	LOSTTOWER_API FString MakeOptions(FName ArrivalTag);
+}
+
 /**
- * Menge von Welt-Ids (Actor-Name im Level), z. B. besiegte Gegner oder geöffnete Truhen.
+ * Menge von Welt-Ids (siehe LTWorldIds), z. B. besiegte Gegner oder geöffnete Truhen.
  *
- * Achtung Level-Design: Die Id ist der interne Actor-Name (GetFName, z. B. "BP_Chest_C_1"), nicht das Label im Outliner.
+ * Achtung Level-Design: Die Id enthält den internen Actor-Namen (GetFName, z. B. "BP_Chest_C_1"), nicht das Label im Outliner.
  * Wird ein Gegner, eine Truhe oder ein Lagerfeuer gelöscht und neu platziert oder dupliziert, bekommt er einen neuen
  * Namen – vorhandene Spielstände erkennen ihn dann nicht mehr (Truhe wieder voll, Gegner wieder da, Respawn am Level-Start).
  * Platzierte Actors deshalb verschieben statt neu anlegen, sobald Spielstände erhalten bleiben sollen.

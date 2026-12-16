@@ -55,7 +55,7 @@ bool ALTCampfire::RestAndSave(APawn* Hero)
 	if (ULTWorldStateSubsystem* WorldState = GetGameInstance() ? GetGameInstance()->GetSubsystem<ULTWorldStateSubsystem>() : nullptr)
 	{
 		WorldState->ResetDefeatedEnemies();
-		bSaved = WorldState->SaveAtCampfire(GetFName(), Hero);
+		bSaved = WorldState->SaveAtCampfire(LTWorldIds::ForActor(*this), Hero);
 	}
 	if (ULTTextBoxSubsystem* TextBox = GetWorld()->GetSubsystem<ULTTextBoxSubsystem>())
 	{

@@ -17,7 +17,7 @@ ULTOverworldEnemyComponent::ULTOverworldEnemyComponent()
 
 FName ULTOverworldEnemyComponent::GetEnemyId() const
 {
-	return GetOwner() ? GetOwner()->GetFName() : NAME_None;
+	return GetOwner() ? LTWorldIds::ForActor(*GetOwner()) : NAME_None;
 }
 
 void ULTOverworldEnemyComponent::BeginPlay()

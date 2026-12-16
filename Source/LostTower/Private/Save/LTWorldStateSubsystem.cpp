@@ -11,6 +11,25 @@
 
 DEFINE_LOG_CATEGORY_STATIC(LogLTWorldState, Log, All);
 
+FName LTWorldIds::MakeId(FStringView MapName, FName ActorName)
+{
+	if (MapName.IsEmpty())
+	{
+		return ActorName;
+	}
+	return FName(FString::Printf(TEXT("%.*s.%s"), MapName.Len(), MapName.GetData(), *ActorName.ToString()));
+}
+
+FName LTWorldIds::ForActor(const AActor& Actor)
+{
+	return MakeId(UGameplayStatics::GetCurrentLevelName(&Actor, true), Actor.GetFName());
+}
+
+FString LTTravel::MakeOptions(FName ArrivalTag)
+{
+	return ArrivalTag.IsNone() ? FString() : FString::Printf(TEXT("Portal=%s"), *ArrivalTag.ToString());
+}
+
 int32 FLTIdSet::Reset()
 {
 	const int32 Count = Ids.Num();
@@ -123,7 +142,7 @@ void ULTWorldStateSubsystem::RestoreHero(UWorld& World)
 
 	for (TActorIterator<ALTCampfire> It(&World); It; ++It)
 	{
-		if (It->GetFName() == Save->CampfireId)
+		if (LTWorldIds::ForActor(**It) == Save->CampfireId)
 		{
 			Hero->TeleportTo(It->GetRespawnTransform().GetLocation(), It->GetRespawnTransform().Rotator());
 			if (AController* Controller = Hero->GetController())

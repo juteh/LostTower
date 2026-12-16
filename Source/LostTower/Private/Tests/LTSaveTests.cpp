@@ -140,5 +140,15 @@ bool FLTSaveRegistryArrayTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTZoneWorldIdFormatTest, "LostTower.Zone.WorldIdFormat", LTTestM3a::Flags)
+bool FLTZoneWorldIdFormatTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("Map.Actor"), LTWorldIds::MakeId(TEXT("L_Bay"), TEXT("BP_Chest_C_1")), FName(TEXT("L_Bay.BP_Chest_C_1")));
+	TestNotEqual(TEXT("gleicher Actor-Name in zwei Maps"),
+		LTWorldIds::MakeId(TEXT("L_Bay"), TEXT("BP_Chest_C_1")), LTWorldIds::MakeId(TEXT("L_Jungle"), TEXT("BP_Chest_C_1")));
+	TestEqual(TEXT("ohne Map kein Präfix"), LTWorldIds::MakeId(TEXT(""), TEXT("X")), FName(TEXT("X")));
+	return true;
+}
+
 
 #endif

@@ -73,7 +73,7 @@ void ALTChest::BeginPlay()
 	Super::BeginPlay();
 	const UGameInstance* GameInstance = GetGameInstance();
 	const ULTWorldStateSubsystem* WorldState = GameInstance ? GameInstance->GetSubsystem<ULTWorldStateSubsystem>() : nullptr;
-	if (WorldState && WorldState->IsChestOpened(GetFName()))
+	if (WorldState && WorldState->IsChestOpened(LTWorldIds::ForActor(*this)))
 	{
 		bOpened = true;
 		SetLidAlpha(1.0f);
@@ -102,7 +102,7 @@ void ALTChest::Interact_Implementation(APawn* Hero)
 	{
 		if (ULTWorldStateSubsystem* WorldState = GameInstance->GetSubsystem<ULTWorldStateSubsystem>())
 		{
-			WorldState->MarkChestOpened(GetFName());
+			WorldState->MarkChestOpened(LTWorldIds::ForActor(*this));
 		}
 	}
 	if (ULTTextBoxSubsystem* TextBox = GetWorld()->GetSubsystem<ULTTextBoxSubsystem>())
