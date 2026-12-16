@@ -8,6 +8,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogLTWorldState, Log, All);
 
@@ -123,6 +124,13 @@ bool ULTWorldStateSubsystem::TravelToZone(APawn* Hero, TSoftObjectPtr<UWorld> Ta
 	if (!Combatant || !Inventory || TargetMap.IsNull())
 	{
 		UE_LOG(LogLTWorldState, Warning, TEXT("TravelToZone: hero components or target map missing."));
+		return false;
+	}
+	const FString PackageName = TargetMap.ToSoftObjectPath().GetLongPackageName();
+	if (!FPackageName::DoesPackageExist(PackageName))
+	{
+		// Veralteter Pfad (Map umbenannt/verschoben): sonst bliebe IsTravelling() hängen und alle Tore gesperrt.
+		UE_LOG(LogLTWorldState, Error, TEXT("TravelToZone: target map %s does not exist."), *PackageName);
 		return false;
 	}
 	FLTHeroSave HeroSave;

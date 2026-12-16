@@ -69,7 +69,8 @@ void ALTZoneGate::Travel()
 	APawn* Hero = TravellingHero.Get();
 	UGameInstance* GameInstance = GetGameInstance();
 	ULTWorldStateSubsystem* WorldState = GameInstance ? GameInstance->GetSubsystem<ULTWorldStateSubsystem>() : nullptr;
-	if (!Hero || !WorldState || !WorldState->TravelToZone(Hero, TargetMap, ArrivalTag))
+	// Kampf kann während der Abblende begonnen haben (Gegner holt den Helden am Tor ein) – dann nicht reisen.
+	if (!Hero || !WorldState || IsBattleActive() || !WorldState->TravelToZone(Hero, TargetMap, ArrivalTag))
 	{
 		// Wechsel nicht möglich: Bild und Eingabe zurückgeben, damit das Spiel nicht schwarz hängen bleibt.
 		bFading = false;
