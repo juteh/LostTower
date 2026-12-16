@@ -82,6 +82,15 @@ class GridTest(unittest.TestCase):
         self.assertAlmostEqual(g["h"][63], -300.0, delta=1.0)
         self.assertTrue(all(g["h"][i] >= g["h"][i + 1] - 1e-6 for i in range(10, 63)))
 
+    def test_fill_outside_by_kind(self):
+        # links Meer, rechts Wand: Außen am Meer fällt ab, Außen an der Wand steigt zum Hügel
+        g = flat_grid(127, 1, h=0.0, kind="outside")
+        g["kind"][40], g["h"][40] = "sea", -60.0
+        g["kind"][86], g["h"][86] = "wall", 800.0
+        tc.fill_outside(g, edge_z=1500.0, falloff_cm=2000, edge_by_kind={"sea": -430.0})
+        self.assertAlmostEqual(g["h"][0], -430.0, delta=1.0)
+        self.assertAlmostEqual(g["h"][126], 1500.0, delta=1.0)
+
 
 class SmoothTest(unittest.TestCase):
     def test_step_stays_steep(self):
@@ -142,7 +151,7 @@ class WeightsTest(unittest.TestCase):
     def test_weights_sum(self):
         g = flat_grid(20, 20, h=100.0)
         for i in range(20):
-            g["h"][i] = 30.0  # flache Uferzeile unter water_z + 40
+            g["kind"][i], g["h"][i] = "sea", 60.0  # Uferzeile im Wasser
         g["kind"][399] = "wall"
         g["h"][399] = 900.0
         g["kind"][200] = "path"
@@ -154,6 +163,15 @@ class WeightsTest(unittest.TestCase):
         self.assertEqual(w["Rock"][399], 255)
         self.assertEqual(w["Path"][200], 255)
         self.assertGreater(w["Path"][201], 0)
+
+    def test_wet_sand_only_near_water(self):
+        # Strand liegt knapp über dem Wasser; nass nur als Streifen an der Wasserlinie
+        g = flat_grid(40, 3, h=0.0)
+        for y in range(3):
+            g["kind"][y * 40], g["h"][y * 40] = "sea", -60.0
+        w = tc.paint_weights(g, "bay", water_z=-30.0, seed=1)
+        self.assertEqual(w["WetSand"][40 + 3], 255)
+        self.assertEqual(w["Sand"][40 + 20], 255)
 
     def test_weights_biomes(self):
         g = flat_grid(20, 20)
@@ -173,6 +191,37 @@ class LowWallTest(unittest.TestCase):
         g = tc.make_grid(boxes, [], margin_cm=500)
         tc.rasterize(g, boxes)
         self.assertEqual(tc.low_walls(g, boxes), ["Rim_1_L"])
+
+
+class GenerateTest(unittest.TestCase):
+    """Gesamtlauf auf der echten Graybox der Bucht."""
+
+    @classmethod
+    def setUpClass(cls):
+        import json
+        p = os.path.join(os.path.dirname(__file__), "..", "graybox_L_Bay.json")
+        with open(p, encoding="utf-8") as f:
+            cls.data = json.load(f)
+        cls.grid, cls.weights, cls.low = tc.generate(cls.data, seed=1)
+
+    def test_anchors_on_graybox_height(self):
+        for a in self.data["anchors"]:
+            if a["ground_offset"] is None:
+                continue
+            h = tc.sample_height(self.grid, a["x"], a["y"])
+            self.assertAlmostEqual(h, a["z"] - a["ground_offset"], delta=2.0, msg=a["name"])
+
+    def test_shape(self):
+        g = self.grid
+        self.assertEqual((g["nx"] - 1) % 63, 0)
+        self.assertEqual(len(self.weights["Sand"]), g["nx"] * g["ny"])
+        self.assertIn("ground", g["kind"])
+        self.assertIn("wall", g["kind"])
+
+    def test_sea_side_is_low(self):
+        sea = [i for i, k in enumerate(self.grid["kind"]) if k == "sea"]
+        self.assertTrue(sea)
+        self.assertTrue(all(self.grid["h"][i] < self.data["water_z"] for i in sea))
 
 
 if __name__ == "__main__":

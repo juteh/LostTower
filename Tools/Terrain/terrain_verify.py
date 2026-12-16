@@ -77,10 +77,10 @@ def safety_report(world):
     return bad
 
 
-def ground_z(world, x, y, z_from=100000.0, only=None):
+def ground_z(world, x, y, z_from=100000.0, only=None, ignore=()):
     """Höchster Treffer senkrecht nach unten; only = Actor, auf den der Treffer beschränkt wird."""
     hits = unreal.SystemLibrary.line_trace_multi(world, unreal.Vector(x, y, z_from), unreal.Vector(x, y, -100000.0),
-                                                unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], unreal.DrawDebugTrace.NONE, True)
+                                                unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, list(ignore), unreal.DrawDebugTrace.NONE, True)
     for h in hits or []:
         t = h.to_tuple()
         actor = t[9]
@@ -101,7 +101,7 @@ def grounding_report(world, data, landscape, tol_cm=5.0):
             bad.append("%s: fehlt" % a["name"])
             continue
         loc = actor.get_actor_location()
-        gz = ground_z(world, loc.x, loc.y, only=landscape)
+        gz = ground_z(world, loc.x, loc.y, z_from=loc.z + 20.0, only=landscape, ignore=[actor])
         if gz is None:
             bad.append("%s: kein Boden" % a["name"])
         elif abs(loc.z - (gz + a["ground_offset"])) > tol_cm:

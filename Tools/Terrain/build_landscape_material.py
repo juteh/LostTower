@@ -83,6 +83,52 @@ def _layer(g, layer, world_uv, macro, row):
     return bc, (n, "RGB"), (orm, "G")
 
 
+def _face_normal_abs(g, wp, x, y):
+    """|Flächen-Normale| pro Pixel aus DDX/DDY der Weltposition. Landscape-Vertex-Normalen sind an
+    1-Quad-Steilwänden gemittelt und zeigen fast nach oben – damit würden Steilwände verschmiert."""
+    dx = g.node(unreal.MaterialExpressionDDX, x, y)
+    g.link(wp, "", dx, "")
+    dy = g.node(unreal.MaterialExpressionDDY, x, y + 100)
+    g.link(wp, "", dy, "")
+    cr = g.binop(unreal.MaterialExpressionCrossProduct, dx, "", dy, "", x + 150, y)
+    nn = g.node(unreal.MaterialExpressionNormalize, x + 300, y)
+    g.link(cr, "", nn, "VectorInput")
+    ab = g.node(unreal.MaterialExpressionAbs, x + 450, y)
+    g.link(nn, "", ab, "")
+    return ab
+
+
+def _rock_triplanar(g, wp, row):
+    """Fels aus drei Richtungen projiziert (gegen Streifen an Steilwänden). Gewichte = |Normal| normiert."""
+    layer = "Rock"
+    y = row * 700
+    tiling = g.scalar(layer + "Tiling", SETS[layer][2], -3000, y, group=layer)
+    to_m = g.node(unreal.MaterialExpressionMultiply, -2800, y, const_b=100.0)
+    g.link(tiling, "", to_m, "A")
+    uvs = []
+    for k, (r, gg, b) in enumerate(((True, True, False), (True, False, True), (False, True, True))):
+        m = g.node(unreal.MaterialExpressionComponentMask, -2600, y + k * 120, r=r, g=gg, b=b, a=False)
+        g.link(wp, "", m, "")
+        uvs.append(g.binop(unreal.MaterialExpressionDivide, m, "", to_m, "", -2400, y + k * 120))
+    absn = _face_normal_abs(g, wp, -2900, y + 400)
+    ws = []
+    for k, (r, gg, b) in enumerate(((False, False, True), (False, True, False), (True, False, False))):
+        m = g.node(unreal.MaterialExpressionComponentMask, -2300, y + 400 + k * 80, r=r, g=gg, b=b, a=False)
+        g.link(absn, "", m, "")
+        ws.append(m)
+    total = g.binop(unreal.MaterialExpressionAdd, g.binop(unreal.MaterialExpressionAdd, ws[0], "", ws[1], "", -2150, y + 400), "", ws[2], "", -2000, y + 400)
+    wn = [g.binop(unreal.MaterialExpressionDivide, w, "", total, "", -1900, y + 400 + k * 80) for k, w in enumerate(ws)]
+
+    def tri(suffix, out, st, yy):
+        items = [(g.sample(layer, suffix, uv, -1700, yy + k * 200, st), out) for k, uv in enumerate(uvs)]
+        return _weighted_sum(g, items, wn, -1450, yy)
+
+    bc = tri("B", "RGB", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, y)
+    n = tri("N", "RGB", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL, y + 700)
+    orm = tri("ORM", "G", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS, y + 1400)
+    return bc, (n, ""), (orm, "")
+
+
 def _weighted_sum(g, items, weights, x, y):
     """sum_i weights[i] * items[i]; items: (node, output)."""
     acc = None
@@ -109,14 +155,14 @@ def build():
     layers = {}
     weights = {}
     for row, layer in enumerate(LAYERS):
-        layers[layer] = _layer(g, layer, world_uv, macro, row)
+        layers[layer] = _rock_triplanar(g, wp, row) if layer == "Rock" else _layer(g, layer, world_uv, macro, row)
         weights[layer] = g.node(unreal.MaterialExpressionLandscapeLayerSample, -1200, row * 700 + 300,
                                 parameter_name=layer, preview_weight=1.0 if layer == "Sand" else 0.0)
 
-    # Hangmaske: 1 wo Normal.z < cos(RockSlopeDeg)
-    vn = g.node(unreal.MaterialExpressionVertexNormalWS, -1400, -900)
+    # Hangmaske: 1 wo |Flächen-Normal.z| < cos(RockSlopeDeg)
+    fn = _face_normal_abs(g, wp, -1900, -900)
     nz = g.node(unreal.MaterialExpressionComponentMask, -1200, -900, r=False, g=False, b=True, a=False)
-    g.link(vn, "", nz, "")
+    g.link(fn, "", nz, "")
     deg = g.scalar("RockSlopeDeg", 40.0, -1600, -1100)
     rad = g.node(unreal.MaterialExpressionMultiply, -1400, -1100, const_b=0.0174533)
     g.link(deg, "", rad, "A")

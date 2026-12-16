@@ -155,29 +155,32 @@ def _neighbors(grid, i):
         yield i + nx
 
 
-def fill_outside(grid, edge_z, falloff_cm=5000):
-    """Außenzellen: Höhe der nächsten bekannten Zelle, mit der Entfernung weich gegen edge_z."""
+def fill_outside(grid, edge_z, falloff_cm=5000, edge_by_kind=None):
+    """Außenzellen: Höhe der nächsten bekannten Zelle, mit der Entfernung weich gegen ein Ziel.
+    Ziel = edge_by_kind[Art der nächsten bekannten Zelle], sonst edge_z (z. B. Meer fällt ab, Land steigt)."""
     h, kind = grid["h"], grid["kind"]
-    dist, near = {}, {}
+    edge_by_kind = edge_by_kind or {}
+    dist, near, src = {}, {}, {}
     q = deque()
     for i, k in enumerate(kind):
         if k != "outside":
-            dist[i], near[i] = 0, h[i]
+            dist[i], near[i], src[i] = 0, h[i], k
             q.append(i)
     while q:
         i = q.popleft()
         for j in _neighbors(grid, i):
             if j not in dist:
-                dist[j], near[j] = dist[i] + 1, near[i]
+                dist[j], near[j], src[j] = dist[i] + 1, near[i], src[i]
                 q.append(j)
     for i, k in enumerate(kind):
         if k == "outside":
             if i not in near:
                 h[i] = edge_z
                 continue
+            target = edge_by_kind.get(src[i], edge_z)
             t = min(1.0, dist[i] * grid["cell"] / falloff_cm)
             t = t * t * (3.0 - 2.0 * t)
-            h[i] = near[i] + (edge_z - near[i]) * t
+            h[i] = near[i] + (target - near[i]) * t
 
 
 def lock_cells(grid, locks):
@@ -269,6 +272,24 @@ def slope_deg(grid, i):
     return math.degrees(math.atan(m / grid["cell"]))
 
 
+WET_SAND_CELLS = 6
+
+
+def _within(grid, seeds, max_cells):
+    """Zellen mit höchstens max_cells Schritten Abstand zu einer der Startzellen."""
+    dist = {i: 0 for i in seeds}
+    q = deque(seeds)
+    while q:
+        i = q.popleft()
+        if dist[i] >= max_cells:
+            continue
+        for j in _neighbors(grid, i):
+            if j not in dist:
+                dist[j] = dist[i] + 1
+                q.append(j)
+    return dist
+
+
 def paint_weights(grid, biome, water_z, seed):
     n = grid["nx"] * grid["ny"]
     nx, c, (ox, oy) = grid["nx"], grid["cell"], grid["origin"]
@@ -278,6 +299,8 @@ def paint_weights(grid, biome, water_z, seed):
     for i in range(n):
         if kind[i] == "path":
             path_edge.update(j for j in _neighbors(grid, i) if kind[j] != "path")
+    near_water = _within(grid, [i for i in range(n) if kind[i] == "sea" or
+                                (water_z is not None and kind[i] == "outside" and h[i] < water_z)], WET_SAND_CELLS)
     for i in range(n):
         k = kind[i]
         if k in ("wall", "bound") or slope_deg(grid, i) > 40.0:
@@ -288,7 +311,7 @@ def paint_weights(grid, biome, water_z, seed):
             continue
         x, y = ox + (i % nx) * c, oy + (i // nx) * c
         if biome == "bay":
-            base = "WetSand" if water_z is not None and h[i] < water_z + 40.0 else "Sand"
+            base = "WetSand" if i in near_water else "Sand"
         elif biome == "jungle":
             base = "Grass" if i in grid["arena"] or value_noise(x, y, 1200.0, seed) > 0.68 else "ForestFloor"
         elif biome == "mountain":
@@ -322,3 +345,39 @@ def low_walls(grid, boxes, min_cm=300):
         if ring and top - max(grid["h"][k] for k in ring) < min_cm:
             out.append(b["name"])
     return out
+
+
+def sample_height(grid, x, y):
+    """Bilinear interpolierte Höhe an (x, y)."""
+    fx = (x - grid["origin"][0]) / grid["cell"]
+    fy = (y - grid["origin"][1]) / grid["cell"]
+    ix = min(max(int(math.floor(fx)), 0), grid["nx"] - 2)
+    iy = min(max(int(math.floor(fy)), 0), grid["ny"] - 2)
+    tx, ty = fx - ix, fy - iy
+    nx, h = grid["nx"], grid["h"]
+    a, b = h[iy * nx + ix], h[iy * nx + ix + 1]
+    c, d = h[(iy + 1) * nx + ix], h[(iy + 1) * nx + ix + 1]
+    return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * ty
+
+
+SEA_FLOOR_BELOW_WATER_CM = 400.0
+HILL_ABOVE_WALLS_CM = 500.0
+
+
+def generate(data, seed=1):
+    """Graybox-JSON -> (grid, weights, low_wall_names). Reihenfolge: Raster, Außen, Glätten, Rauschen, Gewichte."""
+    boxes = data["boxes"]
+    anchors = data["anchors"]
+    grid = make_grid(boxes, anchors)
+    rasterize(grid, boxes)
+    walls = [grid["h"][i] for i, k in enumerate(grid["kind"]) if k in ("wall", "bound")]
+    hill = (max(walls) if walls else max(grid["h"])) + HILL_ABOVE_WALLS_CM
+    by_kind = {}
+    if data.get("water_z") is not None:
+        by_kind["sea"] = data["water_z"] - SEA_FLOOR_BELOW_WATER_CM
+    fill_outside(grid, edge_z=hill, edge_by_kind=by_kind)
+    locks = [(a["x"], a["y"], a.get("lock_r", 400.0)) for a in anchors if a.get("ground_offset") is not None]
+    smooth(grid, locks)
+    add_noise(grid, locks, seed)
+    weights = paint_weights(grid, data["biome"], data.get("water_z"), seed)
+    return grid, weights, low_walls(grid, boxes)
