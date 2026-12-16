@@ -33,6 +33,7 @@ Du strandest auf einer Insel, nur mit der Kleidung am Körper. In der Mitte ein 
   - `L_TowerHall` – **Turmhalle** (~3 Min.): Vorraum mit Lagerfeuer + Inschrift, dann Boss
   - Kein Nadelwald (gestrichen, ein Asset-Set weniger)
 - **Spielzeit-Ziel:** mindestens 30 Min. – bewusst großzügig geplant, gekürzt wird nach fester Reihenfolge (s. u.)
+- **Graybox-Stand (16.12.2026, geschätzt aus NavMesh-Weglängen bei 6 m/s plus Kämpfe, Truhen, Lesen):** Bucht ~7–8 Min. (Wrack → Tor 147 m), Dschungel ~14 Min. (408 m), Gebirge ~14 Min. (401 m), Turmhalle ~5 Min. (75 m + Boss) → gesamt ~40 Min. Echte Messung beim ersten vollständigen Durchspielen; liegt sie deutlich über dem Ziel, wird nach der Kürzungsreihenfolge gekürzt
 - **Übergänge:** sichtbares Tor (Ruinensäulen, Höhle) → Trigger-Volume → Abblende → `OpenLevel` → Ankunft am benannten Ankunftspunkt (z. B. `FromBay`) + Einblendung des Zonennamens. In beide Richtungen begehbar (Rückweg für übersehene Items); Ausnahme: Turmhalle ist Einbahnstraße (Tor fällt zu, Boss-Intro). Vor jedem Tor ein Lagerfeuer
 - **Weltzustand über Maps hinweg:** besiegte Gegner / geöffnete Truhen bleiben bis zur nächsten Rast, auch nach Map-Wechsel. IDs tragen den Map-Namen als Präfix
 - **Aufbau je Zone:** Hauptpfad + 1–2 optionale Schleifen (Nebenpfad mit Truhe, Elite oder Aussichtspunkt), die nur an einer Stelle am Hauptpfad hängen
