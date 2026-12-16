@@ -112,6 +112,34 @@ def _place_anchors(world, data, land):
     return moved
 
 
+OCEAN_LABEL = "Ocean_Bay"
+
+
+def ensure_ocean(world, data):
+    """Meer (Water-Plugin) für Maps mit water_z: Spline umschließt das Land, Uferkante = Landseite der sea-Boxen."""
+    if data.get("water_z") is None:
+        return None
+    for a in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.WaterBodyOcean):
+        if a.get_actor_label() == OCEAN_LABEL:
+            return a
+    sea = [b for b in data["boxes"] if b["kind"] == "sea"]
+    shore_x = max(b["center"][0] + b["half"][0] for b in sea)
+    z = data["water_z"]
+    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    ocean = eas.spawn_actor_from_class(unreal.WaterBodyOcean, unreal.Vector(0, 0, z))
+    ocean.set_actor_label(OCEAN_LABEL)
+    ocean.get_water_body_component().set_editor_property("affects_landscape", False)
+    sp = ocean.get_water_spline()
+    sp.clear_spline_points(False)
+    for x, y in ((shore_x, -40000), (40000, -40000), (40000, 60000), (shore_x, 60000)):
+        sp.add_spline_point(unreal.Vector(x, y, z), unreal.SplineCoordinateSpace.WORLD, False)
+    for i in range(4):
+        sp.set_spline_point_type(i, unreal.SplinePointType.LINEAR, False)
+    sp.set_closed_loop(True, False)
+    sp.update_spline()
+    return ocean
+
+
 def build_map(map_name, seed=1, save=True):
     les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     world = unreal.EditorLevelLibrary.get_editor_world()
@@ -127,6 +155,7 @@ def build_map(map_name, seed=1, save=True):
         lsub.set_weightmap_data(land, GENERATED, layer, [v / 255.0 for v in weights[layer]])
     removed, hidden = _replace_graybox(world, data, low)
     moved = _place_anchors(world, data, land)
+    ensure_ocean(world, data)
     unreal.SystemLibrary.execute_console_command(world, "RebuildNavigation")
     if save:
         les.save_current_level()

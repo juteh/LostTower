@@ -132,9 +132,10 @@ def rasterize(grid, boxes):
             for i, z in _cells_of(grid, b):
                 if i not in ground:
                     h[i], kind[i] = z - _SEA_DEPTH_CM, "sea"
+    # Nur Wände heben das Gelände an; Grenzen (bound) bleiben unsichtbare Wände ohne Geländeform.
     tops = {}
     for b in boxes:
-        if b["kind"] in ("wall", "bound"):
+        if b["kind"] == "wall":
             for i, z in _cells_of(grid, b):
                 if i not in tops or z > tops[i][0]:
                     tops[i] = (z, b["kind"])

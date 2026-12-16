@@ -72,6 +72,16 @@ class GridTest(unittest.TestCase):
         self.assertIn(tc.index_at(g, -1000.0, -1000.0), g["locked"])
         self.assertEqual(g["kind"][tc.index_at(g, 2400.0, 0.0)], "outside")
 
+    def test_bound_does_not_raise_terrain(self):
+        # Grenzen sind nur unsichtbare Wände: Boden darunter bleibt Boden
+        boxes = [box("Beach", (0.0, 0.0, -50.0), (2000.0, 2000.0, 50.0)),
+                 box("Bound_Sea", (0.0, 0.0, 1500.0), (2000.0, 150.0, 1500.0))]
+        g = tc.make_grid(boxes, [], margin_cm=500)
+        tc.rasterize(g, boxes)
+        i = tc.index_at(g, 0.0, 0.0)
+        self.assertEqual(g["kind"][i], "ground")
+        self.assertAlmostEqual(g["h"][i], 0.0, places=3)
+
     def test_fill_outside(self):
         g = flat_grid(64, 1, h=500.0)
         for i in range(10, 64):
