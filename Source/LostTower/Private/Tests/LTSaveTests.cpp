@@ -166,6 +166,11 @@ bool FLTZoneTravelRejectsInvalidTest::RunTest(const FString& Parameters)
 	ULTWorldStateSubsystem* WorldState = NewObject<ULTWorldStateSubsystem>(GameInstance);
 	TestFalse(TEXT("ohne Held und Ziel"), WorldState->TravelToZone(nullptr, TSoftObjectPtr<UWorld>(), TEXT("FromBay")));
 	TestFalse(TEXT("nicht unterwegs"), WorldState->IsTravelling());
+	// Zielprüfung: fehlende Maps abweisen, im PIE geladene Maps (UEDPIE_<n>_-Präfix) aber zulassen.
+	TestTrue(TEXT("vorhandene Map"), LTTravel::MapPackageExists(TEXT("/Game/LostTower/Maps/L_Jungle")));
+	TestTrue(TEXT("PIE-Präfix einer geladenen Map"), LTTravel::MapPackageExists(TEXT("/Game/LostTower/Maps/UEDPIE_0_L_Jungle")));
+	TestFalse(TEXT("fehlende Map"), LTTravel::MapPackageExists(TEXT("/Game/Nope/X")));
+	TestFalse(TEXT("fehlende Map mit PIE-Präfix"), LTTravel::MapPackageExists(TEXT("/Game/Nope/UEDPIE_0_X")));
 	return true;
 }
 

@@ -31,6 +31,12 @@ FString LTTravel::MakeOptions(FName ArrivalTag)
 	return ArrivalTag.IsNone() ? FString() : FString::Printf(TEXT("Portal=%s"), *ArrivalTag.ToString());
 }
 
+bool LTTravel::MapPackageExists(const FString& LongPackageName)
+{
+	// Im PIE zeigt der Soft-Pfad einer schon geladenen Map auf "UEDPIE_<n>_<Map>"; auf der Platte liegt nur "<Map>".
+	return FPackageName::DoesPackageExist(UWorld::RemovePIEPrefix(LongPackageName));
+}
+
 int32 FLTIdSet::Reset()
 {
 	const int32 Count = Ids.Num();
@@ -127,7 +133,7 @@ bool ULTWorldStateSubsystem::TravelToZone(APawn* Hero, TSoftObjectPtr<UWorld> Ta
 		return false;
 	}
 	const FString PackageName = TargetMap.ToSoftObjectPath().GetLongPackageName();
-	if (!FPackageName::DoesPackageExist(PackageName))
+	if (!LTTravel::MapPackageExists(PackageName))
 	{
 		// Veralteter Pfad (Map umbenannt/verschoben): sonst bliebe IsTravelling() hängen und alle Tore gesperrt.
 		UE_LOG(LogLTWorldState, Error, TEXT("TravelToZone: target map %s does not exist."), *PackageName);

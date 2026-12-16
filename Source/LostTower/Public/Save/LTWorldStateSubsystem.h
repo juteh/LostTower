@@ -25,6 +25,8 @@ namespace LTTravel
 {
 	/** OpenLevel-Option für den Ankunftspunkt ("Portal=<Tag>", wählt PlayerStart mit diesem PlayerStartTag); leer ohne Tag. */
 	LOSTTOWER_API FString MakeOptions(FName ArrivalTag);
+	/** true, wenn das Map-Paket existiert; ein PIE-Präfix (UEDPIE_<n>_) im Namen wird ignoriert. */
+	LOSTTOWER_API bool MapPackageExists(const FString& LongPackageName);
 }
 
 /**
