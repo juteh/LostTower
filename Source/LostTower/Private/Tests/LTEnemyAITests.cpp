@@ -24,11 +24,17 @@ bool FLTEnemyAINextPatrolIndexTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTEnemyAIShouldGiveUpTest, "LostTower.EnemyAI.ShouldGiveUp", LTTestM2c::Flags)
 bool FLTEnemyAIShouldGiveUpTest::RunTest(const FString& Parameters)
 {
-	const FVector Home(0, 0, 0);
+	const TArray<FVector> Home = { FVector(0, 0, 0) };
 	TestTrue(TEXT("Leine überschritten"), LTEnemyAI::ShouldGiveUp(Home, FVector(2100, 0, 0), FVector(2200, 0, 0), 2000.f, 1600.f));
 	TestTrue(TEXT("Ziel zu weit weg"), LTEnemyAI::ShouldGiveUp(Home, FVector(500, 0, 0), FVector(2200, 0, 0), 2000.f, 1600.f));
 	TestFalse(TEXT("beides innerhalb"), LTEnemyAI::ShouldGiveUp(Home, FVector(500, 0, 0), FVector(900, 0, 0), 2000.f, 1600.f));
 	TestFalse(TEXT("nur Höhe groß"), LTEnemyAI::ShouldGiveUp(Home, FVector(0, 0, 5000), FVector(0, 0, 9000), 2000.f, 1600.f));
+
+	// Leine gilt ab dem nächsten Punkt der Route: weit weg von Home, aber nah am Wegpunkt -> weiter jagen.
+	const TArray<FVector> Route = { FVector(0, 0, 0), FVector(1300, 0, 0) };
+	TestFalse(TEXT("nah am Wegpunkt"), LTEnemyAI::ShouldGiveUp(Route, FVector(2200, 0, 0), FVector(2300, 0, 0), 2000.f, 1600.f));
+	TestTrue(TEXT("weit weg von allen Routenpunkten"), LTEnemyAI::ShouldGiveUp(Route, FVector(3400, 0, 0), FVector(3500, 0, 0), 2000.f, 1600.f));
+	TestFalse(TEXT("keine Anker -> keine Leine"), LTEnemyAI::ShouldGiveUp(TArray<FVector>(), FVector(9000, 0, 0), FVector(9100, 0, 0), 2000.f, 1600.f));
 	return true;
 }
 

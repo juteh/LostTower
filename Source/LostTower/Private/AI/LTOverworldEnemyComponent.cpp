@@ -154,6 +154,21 @@ FVector ULTOverworldEnemyComponent::AdvancePatrol()
 	return PatrolPoints[PatrolIndex]->GetActorLocation();
 }
 
+TArray<FVector> ULTOverworldEnemyComponent::GetLeashAnchors() const
+{
+	TArray<FVector> Anchors;
+	Anchors.Reserve(PatrolPoints.Num() + 1);
+	Anchors.Add(HomeLocation);
+	for (const AActor* Point : PatrolPoints)
+	{
+		if (IsValid(Point))
+		{
+			Anchors.Add(Point->GetActorLocation());
+		}
+	}
+	return Anchors;
+}
+
 bool ULTOverworldEnemyComponent::IsEncounterImmune() const
 {
 	return BattleManager && BattleManager->IsEncounterImmune();

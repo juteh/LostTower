@@ -17,8 +17,11 @@ namespace LTEnemyAI
 	/** Nächster Wegpunkt mit Umlauf. Num <= 0 -> INDEX_NONE; Current außerhalb von 0..Num-1 -> 0. */
 	LOSTTOWER_API int32 NextPatrolIndex(int32 Current, int32 Num);
 
-	/** Aufgeben, wenn der Gegner (2D) weiter als LeashDistance von Home oder weiter als LoseDistance vom Ziel entfernt ist. */
-	LOSTTOWER_API bool ShouldGiveUp(const FVector& Home, const FVector& Self, const FVector& Target, float LeashDistance, float LoseDistance);
+	/**
+	 * Aufgeben, wenn der Gegner (2D) weiter als LeashDistance von jedem Leinen-Anker (Home und Patrouillenpunkte)
+	 * oder weiter als LoseDistance vom Ziel entfernt ist. Ohne Anker gilt nur LoseDistance.
+	 */
+	LOSTTOWER_API bool ShouldGiveUp(TConstArrayView<FVector> LeashAnchors, const FVector& Self, const FVector& Target, float LeashDistance, float LoseDistance);
 
 	/** Sichtungen ignorieren bei Heimkehr, besiegt, Kampfpause oder Encounter-Immunität. */
 	LOSTTOWER_API bool ShouldIgnoreSighting(bool bReturning, bool bDefeated, bool bBattlePaused, bool bImmune);

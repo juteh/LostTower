@@ -25,7 +25,7 @@ void UBTService_LTCheckGiveUp::TickNode(UBehaviorTreeComponent& OwnerComp, uint8
 	{
 		return;
 	}
-	if (LTEnemyAI::ShouldGiveUp(Enemy->HomeLocation, Pawn->GetActorLocation(), Target->GetActorLocation(), Enemy->LeashDistance, Enemy->LoseDistance))
+	if (LTEnemyAI::ShouldGiveUp(Enemy->GetLeashAnchors(),Pawn->GetActorLocation(), Target->GetActorLocation(), Enemy->LeashDistance, Enemy->LoseDistance))
 	{
 		Enemy->ReturnHome();
 	}

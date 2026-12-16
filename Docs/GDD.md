@@ -1,13 +1,13 @@
 # Lost Tower – Game Design Document
 
-Stand: 10.12.2026 · Abgabe Modul: 19.01.2027
+Stand: 16.12.2026 (Welt-Design) · Abgabe Modul: 19.01.2027
 
 ## Pitch
 
 Du strandest auf einer Insel, nur mit der Kleidung am Körper. In der Mitte ein Berg, darauf ein alter Turm – deine Intuition sagt dir, dass seine Spitze dein Ziel ist. Rundenbasiertes JRPG (Vorbilder: Final Fantasy, Legend of Dragoon, Grandia) mit einem Einzelhelden, der sich vom Niemand zum unbesiegbaren Kampfmagier hochlevelt. **Power-Fantasy.**
 
 - Setting: High-Fantasy-Mittelalter
-- Spielzeit-Ziel: 20–30 Minuten (Ziel, keine Pflicht)
+- Spielzeit-Ziel: mindestens 30 Minuten (großzügig geplant, Kürzung nach fester Reihenfolge, siehe Welt)
 - Machbarer, vollständiger Kern hat Vorrang vor vielen halben Features
 
 ## Rahmen
@@ -26,12 +26,37 @@ Du strandest auf einer Insel, nur mit der Kleidung am Körper. In der Mitte ein 
 
 - **Kamera:** Third-Person
 - **Bewegung:** Laufen, Sprinten, Interagieren. Kein Springen/Klettern
-- **Struktur:** Schlauch-Level, die Insel mit Turm als Kulisse
-  - **Zone 1:** Strand → tropischer Dschungel (Palmen, Farne, Ruinen)
-  - **Zone 2:** Bergpfad → Nadelwald, Felsen, Nebel, kälter mit der Höhe
-  - **Turmhalle (innen):** Bosskampf
-- **Gestaltung:** Landscape + PCG (Vegetation/Felsen entlang Spline-Pfad), Megascans handplatziert an Schlüsselstellen
-- **Licht:** Außen feste Tageszeit (goldener Nachmittag), innen dunkle Fackelhalle mit Lumen
+- **Struktur (festgelegt 16.12.2026):** vier eigene Maps, linear, Insel ist nicht maßstabsgetreu, sondern bühnenhaft komponiert
+  - `L_Bay` – **Bucht** (~9 Min.): Sandsichel, links/rechts Klippen, vorne Meer (Water-Plugin, flaches Wasser, unsichtbare Wand), hinten Dschungelrand mit einem Tor. Schiffswrack als Intro-Schauplatz
+  - `L_Jungle` – **Dschungel** (~9 Min.): Tropenbäume, Farne, Lianen, Ruinen
+  - `L_Mountain` – **Gebirge** (~9 Min.): kahler Fels, Geröll, Nebel, kühler. Endet auf einem Plateau mit begehbarem Turmsockel und Tor
+  - `L_TowerHall` – **Turmhalle** (~3 Min.): Vorraum mit Lagerfeuer + Inschrift, dann Boss
+  - Kein Nadelwald (gestrichen, ein Asset-Set weniger)
+- **Spielzeit-Ziel:** mindestens 30 Min. – bewusst großzügig geplant, gekürzt wird nach fester Reihenfolge (s. u.)
+- **Übergänge:** sichtbares Tor (Ruinensäulen, Höhle) → Trigger-Volume → Abblende → `OpenLevel` → Ankunft am benannten Ankunftspunkt (z. B. `FromBay`) + Einblendung des Zonennamens. In beide Richtungen begehbar (Rückweg für übersehene Items); Ausnahme: Turmhalle ist Einbahnstraße (Tor fällt zu, Boss-Intro). Vor jedem Tor ein Lagerfeuer
+- **Weltzustand über Maps hinweg:** besiegte Gegner / geöffnete Truhen bleiben bis zur nächsten Rast, auch nach Map-Wechsel. IDs tragen den Map-Namen als Präfix
+- **Aufbau je Zone:** Hauptpfad + 1–2 optionale Schleifen (Nebenpfad mit Truhe, Elite oder Aussichtspunkt), die nur an einer Stelle am Hauptpfad hängen
+- **Kürzungsreihenfolge:** Berg-Schleifen → Dschungel-Schleifen → einzelne Gegnergruppen am Hauptpfad
+- **Inhalt pro Zone (Startwert, wird beim Balancing angepasst):**
+
+  | Zone | Gegnergruppen | Truhen | Inschriften | Lagerfeuer |
+  |---|---|---|---|---|
+  | Bucht | 3–4 (schwach, Tutorial) | 2–3 | 2 | 2 (Wrack, Dschungeltor) |
+  | Dschungel | 6–7 + 1 optionaler Elite | 3–4 | 2–3 | 2 |
+  | Gebirge | 6–7 + 1 optionaler Elite | 3–4 | 2–3 | 2 |
+  | Turmhalle | Boss | – | 1 | 1 |
+
+- **Kampfarena:** eine feste Arena-Fläche pro Außen-Map (Lichtung/Plateau abseits des Pfads), die Turmhalle ist selbst die Arena
+- **Turm als Wegweiser:** aus jeder Außenzone sichtbar; Sichtachsen und Lichtungen werden auf ihn ausgerichtet. Fernkulisse über ein gemeinsames `BP_IslandBackdrop` (grobe Berg-Meshes, Baumkarten-Wald, Turm-Mesh mit Aura, in Nebel/Höhendunst)
+- **Stil:** realistisch (Megascans/Fab); „Stil“ heißt Komposition statt Maßstab
+- **Gestaltung:** pro Außen-Map ein Landscape mit **einem eigenen** Auto-Landscape-Material `M_Landscape_Island` (5 Layer Sand, nasser Sand, Waldboden, Gras, Fels; Mischung nach Hang/Höhe; malbarer Pfad-Layer; Grass-Output; Physical Material je Layer für Schritt-Sounds). MW Landscape Auto Material nur als Vorlage. **Ein** PCG-Graph entlang des Pfad-Splines mit Biom-Parameter (Dschungel/Berg). Megascans handplatziert an Schlüsselstellen, Nanite-Foliage
+- **Architektur:** ein einziges modulares Steinruinen-Kit für alles Gebaute (Tore, Inschriftensteine, Arena-Ränder, Ruinen, Turmsockel, Turmhalle) – die verschwundene Kultur, die den Turm baute
+- **Wasser:** Water-Plugin (Ocean) in der Bucht; in den anderen Maps Meer nur als Fernkulisse (Fläche mit einfachem Wassermaterial)
+- **Licht:** Außen überall feste Tageszeit (goldener Nachmittag), Gebirge zusätzlich Nebel, kühles Post Process, Wind – wird geändert, falls es nicht wirkt. Innen dunkle Fackelhalle mit Lumen
+- **Technik pro Map:** NavMesh, Blocking Volumes an allen Rändern, Ambience + Musik pro Zone (Meer → Dschungelvögel → Wind)
+- **Testwiese:** `L_Island` bleibt für Mechanik-Tests; die vier Zonen-Maps werden neu angelegt
+- **Vorgehen:** erst alle vier Maps als durchspielbare Graybox (Gelände-Form, Pfad, Gegner, Lagerfeuer, Truhen, Arenen, Übergänge), danach Assets/Materialien
+- **Assets:** kostenlos zuerst (Kandidaten in `Docs/Assets.md`), Kauf erlaubt, wenn es Zeit spart. Gegner-Assets und MetaHuman-Held werden separat geplant
 - **Interaktables:**
   - **Schatztruhen** – feste Belohnungen für Erkundung
   - **Lagerfeuer** – heilen, speichern (SaveGame), setzen besiegte Gegner zurück
@@ -109,7 +134,7 @@ Du strandest auf einer Insel, nur mit der Kleidung am Körper. In der Mitte ein 
 
 | Thema | Umsetzung |
 |---|---|
-| Setup, Projektstruktur, Level Design | Ordnerstruktur, Git, Schlauch-Level mit 2 Zonen + Turmhalle |
+| Setup, Projektstruktur, Level Design | Ordnerstruktur, Git, vier Zonen-Maps (Bucht, Dschungel, Gebirge, Turmhalle) mit Übergängen |
 | Asset-Import & Verwaltung | Fab-/Megascans-Import, Namenskonvention |
 | Quixel Megascans | Handplatzierte Schlüsselstellen, Felsen, Ruinen |
 | PCG Volumes | Vegetation/Felsen auf Landscape und entlang Pfad-Spline |

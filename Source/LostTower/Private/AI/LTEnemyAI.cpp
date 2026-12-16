@@ -13,9 +13,24 @@ int32 LTEnemyAI::NextPatrolIndex(int32 Current, int32 Num)
 	return (Current + 1) % Num;
 }
 
-bool LTEnemyAI::ShouldGiveUp(const FVector& Home, const FVector& Self, const FVector& Target, float LeashDistance, float LoseDistance)
+bool LTEnemyAI::ShouldGiveUp(TConstArrayView<FVector> LeashAnchors, const FVector& Self, const FVector& Target, float LeashDistance, float LoseDistance)
 {
-	return FVector::Dist2D(Self, Home) > LeashDistance || FVector::Dist2D(Self, Target) > LoseDistance;
+	if (FVector::Dist2D(Self, Target) > LoseDistance)
+	{
+		return true;
+	}
+	if (LeashAnchors.IsEmpty())
+	{
+		return false;
+	}
+	for (const FVector& Anchor : LeashAnchors)
+	{
+		if (FVector::Dist2D(Self, Anchor) <= LeashDistance)
+		{
+			return false;
+		}
+	}
+	return true;
 }
 
 bool LTEnemyAI::ShouldIgnoreSighting(bool bReturning, bool bDefeated, bool bBattlePaused, bool bImmune)

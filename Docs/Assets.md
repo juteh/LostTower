@@ -1,6 +1,6 @@
 # Lost Tower – Asset-Kandidaten (kostenlos, Fab)
 
-Stand: 14.12.2026 · Recherche über die Fab-Suche im Editor. Alles hier ist **kostenlos**, aber noch **nicht installiert**.
+Stand: 14.12.2026 (Welt-Design 16.12.: kein Nadelwald, Biome Bucht/Dschungel/Gebirge, siehe GDD) · Recherche über die Fab-Suche im Editor. Alles hier ist **kostenlos**, aber noch **nicht installiert**.
 Spalte „Lizenz“: *Fab Std.* = Fab Standard License (Personal/Professional), *CC-BY* = Namensnennung **Pflicht**,
 *nur Personal* = nur die Personal-Lizenz ist gratis (reicht für Einzelpersonen/Studienprojekt unter 100.000 $ Umsatz).
 „KI“ = Fab kennzeichnet das Asset als KI-generiert (für die Abschlussdoku ggf. relevant).
@@ -39,9 +39,9 @@ Paragon-Bedingung: Der Markenname **PARAGON** darf nicht zur Bewerbung/Benennung
 | Farne (Dschungel) | Megaplants: Bracken Fern | Quixel Megaplants | Fab Std. | UE 5.8 (PVE) | https://www.fab.com/listings/4d60e635-7a49-4f19-818c-d018046be39f |
 | Farne | Lady Fern | Quixel Megascans | Fab Std. | FBX/glTF | https://www.fab.com/listings/3eead001-af7f-4b65-afcc-89c368f089bc |
 | Laub | Light Foliage | MYTHRA TECH | Fab Std. | UE 5.6 | https://www.fab.com/listings/30e6c98c-6634-4b7e-b142-2c3cdfde6e1e |
-| Nadelwald (Zone 2) | Megaplants: Norway Spruce | Quixel Megaplants | Fab Std. | UE 5.8 (PVE) | https://www.fab.com/listings/f87364c9-10a2-4834-8566-a0291c717758 |
-| Nadelwald | Megaplants: Baltic Pine (+ Saplings) | Quixel Megaplants | Fab Std. | UE 5.8 | https://www.fab.com/listings/a2b04e81-5075-479f-a9d2-4940022f330a |
-| Nadelwald (tot) | Megaplants: Dead Pine | Quixel Megaplants | Fab Std. | UE 5.8 | https://www.fab.com/listings/bc9e4e89-fcf4-4be6-b0f0-8b37395a72de |
+| ~~Nadelwald~~ (gestrichen 16.12.) | Megaplants: Norway Spruce | Quixel Megaplants | Fab Std. | UE 5.8 (PVE) | https://www.fab.com/listings/f87364c9-10a2-4834-8566-a0291c717758 |
+| ~~Nadelwald~~ (gestrichen) | Megaplants: Baltic Pine (+ Saplings) | Quixel Megaplants | Fab Std. | UE 5.8 | https://www.fab.com/listings/a2b04e81-5075-479f-a9d2-4940022f330a |
+| Tote Bäume (Gebirge) | Megaplants: Dead Pine | Quixel Megaplants | Fab Std. | UE 5.8 | https://www.fab.com/listings/bc9e4e89-fcf4-4be6-b0f0-8b37395a72de |
 | Bäume mit Wind | DZ Sample Trees | DropZone Studios | Fab Std. | UE 5.8 | https://www.fab.com/listings/7c95ac5f-246e-42fb-9d2a-4807db87f69d |
 | Felsen/Klippe | Sharp Cliff | Quixel Megascans | Fab Std. | FBX/glTF | https://www.fab.com/listings/975dd55b-a53f-4ce7-84f6-94a096250631 |
 | Felsen (Küste) | Nordic Coastal Cliff | Quixel Megascans | Fab Std. | FBX/glTF | https://www.fab.com/listings/f53f0b71-fd1e-4c8b-9e65-bda485469f86 |
@@ -73,7 +73,7 @@ vorhandenen „Beach Sand“. Für das Landscape-Material brauchst du je Layer A
 | Moos (Ruinen, feucht) | Mossy Forest Floor | https://www.fab.com/listings/73c4ac19-dc59-4e30-8700-09b44c5a6f4a |
 | Schlamm/Erde (Pfad) | Soil Mud | https://www.fab.com/listings/594f71d6-43c3-4b09-ba18-325a92f323ff |
 | Bergpfad (Zone 2) | Gravel on Soil | https://www.fab.com/listings/d1f24f95-7093-4bb0-8aea-afeb7eec805d |
-| Nadelwaldboden (Zone 2) | Pine Forest Floor | https://www.fab.com/listings/470a0512-bcf7-47f4-b59e-3e8e0e57e99d |
+| ~~Nadelwaldboden~~ (gestrichen) | Pine Forest Floor | https://www.fab.com/listings/470a0512-bcf7-47f4-b59e-3e8e0e57e99d |
 | Felsiger Boden (Zone 2) | Mossy Rocky Ground | https://www.fab.com/listings/a07ba95e-d76b-4476-a42c-0d1cc2eb24c8 |
 | Fels/Steilhang (Slope) | Rock Cliff | https://www.fab.com/listings/22762313-071f-4017-a721-b29c5a2f1a87 |
 | Fels groß, 8K (Slope, Makro) | Dolomites — Free Mountain/Cliff Tileable Surface (APEX Nature, Fab Std., UE 5.8) | https://www.fab.com/listings/a0b22e42-5c9a-4506-8ad7-bc14d5175578 |

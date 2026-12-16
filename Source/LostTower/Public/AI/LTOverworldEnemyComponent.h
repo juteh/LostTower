@@ -29,7 +29,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Perception")
 	float LoseSightRadius = 1500.0f;
 
-	/** Weiter als das von Home entfernt -> aufgeben. */
+	/** Weiter als das von Home und jedem Patrouillenpunkt entfernt -> aufgeben. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Chase")
 	float LeashDistance = 2000.0f;
 
@@ -74,6 +74,9 @@ public:
 
 	/** Schaltet auf den nächsten Wegpunkt; ohne Wegpunkte HomeLocation. */
 	FVector AdvancePatrol();
+
+	/** Punkte, von denen aus die Leine gemessen wird: HomeLocation und alle gültigen Patrouillenpunkte. */
+	TArray<FVector> GetLeashAnchors() const;
 
 	/** Encounter-Immunität des Kampfmanagers aktiv? */
 	bool IsEncounterImmune() const;
