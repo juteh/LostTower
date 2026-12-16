@@ -78,14 +78,19 @@ def safety_report(world):
 
 
 def ground_z(world, x, y, z_from=100000.0, only=None, ignore=()):
-    """Höchster Treffer senkrecht nach unten; only = Actor, auf den der Treffer beschränkt wird."""
-    hits = unreal.SystemLibrary.line_trace_multi(world, unreal.Vector(x, y, z_from), unreal.Vector(x, y, -100000.0),
-                                                unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, list(ignore), unreal.DrawDebugTrace.NONE, True)
-    for h in hits or []:
-        t = h.to_tuple()
-        actor = t[9]
-        if only is None or actor == only:
-            return t[4].z
+    """Höchster Treffer senkrecht nach unten; only = Actor, auf den der Treffer beschränkt wird.
+    Andere blockierende Actors davor (Requisiten, auf denen etwas steht) werden übersprungen."""
+    ignore = list(ignore)
+    for _ in range(8):
+        hits = unreal.SystemLibrary.line_trace_multi(world, unreal.Vector(x, y, z_from), unreal.Vector(x, y, -100000.0),
+                                                    unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, ignore, unreal.DrawDebugTrace.NONE, True)
+        if not hits:
+            return None
+        for h in hits:
+            t = h.to_tuple()
+            if only is None or t[9] == only:
+                return t[4].z
+        ignore += [h.to_tuple()[9] for h in hits if h.to_tuple()[9] is not None]
     return None
 
 
