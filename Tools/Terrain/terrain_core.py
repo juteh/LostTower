@@ -78,7 +78,14 @@ def _round_up(n):
     return k * _STEP + 1
 
 
-def make_grid(boxes, anchors, margin_cm=10000):
+def box_top(box):
+    """Höchster Punkt der (gedrehten) Box."""
+    return box["center"][2] + sum(abs(a[2]) * half for a, half in zip(_axes(box["rot"]), box["half"]))
+
+
+def make_grid(boxes, anchors, margin_cm=10000, frame=None):
+    """Grid um alle Gelände-Boxen und Anchors plus Rand. `frame` (origin, nx, ny) eines vorhandenen
+    Landscapes ersetzt die Berechnung; liegt Inhalt außerhalb, gibt es ValueError."""
     xs, ys = [], []
     for b in boxes:
         if b["kind"] in _TERRAIN_KINDS:
@@ -89,9 +96,16 @@ def make_grid(boxes, anchors, margin_cm=10000):
         xs.append(a["x"])
         ys.append(a["y"])
     cell = 100
-    x0, y0 = min(xs) - margin_cm, min(ys) - margin_cm
-    nx = _round_up(int(math.ceil((max(xs) + margin_cm - x0) / cell)) + 1)
-    ny = _round_up(int(math.ceil((max(ys) + margin_cm - y0) / cell)) + 1)
+    if frame is not None:
+        x0, y0 = frame["origin"]
+        nx, ny = frame["nx"], frame["ny"]
+        if min(xs) < x0 or min(ys) < y0 or max(xs) > x0 + (nx - 1) * cell or max(ys) > y0 + (ny - 1) * cell:
+            raise ValueError("Graybox reicht über das vorhandene Landscape hinaus (%.0f..%.0f / %.0f..%.0f)"
+                             % (min(xs), max(xs), min(ys), max(ys)))
+    else:
+        x0, y0 = min(xs) - margin_cm, min(ys) - margin_cm
+        nx = _round_up(int(math.ceil((max(xs) + margin_cm - x0) / cell)) + 1)
+        ny = _round_up(int(math.ceil((max(ys) + margin_cm - y0) / cell)) + 1)
     n = nx * ny
     return dict(origin=(x0, y0), cell=cell, nx=nx, ny=ny, h=[0.0] * n, kind=["outside"] * n, locked=set(), arena=set())
 
@@ -262,7 +276,7 @@ def add_noise(grid, locks, seed):
             h[i] += (value_noise(x, y, 800.0, seed) * 2.0 - 1.0) * 30.0
         elif k == "outside":
             h[i] += (value_noise(x, y, 2000.0, seed + 1) * 2.0 - 1.0) * 150.0
-        elif k in ("wall", "bound"):
+        elif k == "wall":
             h[i] += value_noise(x, y, 1500.0, seed + 2) * 300.0
 
 
@@ -365,14 +379,16 @@ SEA_FLOOR_BELOW_WATER_CM = 400.0
 HILL_ABOVE_WALLS_CM = 500.0
 
 
-def generate(data, seed=1):
-    """Graybox-JSON -> (grid, weights, low_wall_names). Reihenfolge: Raster, Außen, Glätten, Rauschen, Gewichte."""
+def generate(data, seed=1, frame=None):
+    """Graybox-JSON -> (grid, weights, low_wall_names). Reihenfolge: Raster, Außen, Glätten, Rauschen, Gewichte.
+    `frame`: siehe make_grid (Rahmen eines vorhandenen Landscapes)."""
     boxes = data["boxes"]
     anchors = data["anchors"]
-    grid = make_grid(boxes, anchors)
+    grid = make_grid(boxes, anchors, frame=frame)
     rasterize(grid, boxes)
-    walls = [grid["h"][i] for i, k in enumerate(grid["kind"]) if k in ("wall", "bound")]
-    hill = (max(walls) if walls else max(grid["h"])) + HILL_ABOVE_WALLS_CM
+    # Außenring über der höchsten Wand- oder Grenzkante (Grenzen rastern nicht, zählen hier aber mit).
+    tops = [box_top(b) for b in boxes if b["kind"] in ("wall", "bound")]
+    hill = (max(tops) if tops else max(grid["h"])) + HILL_ABOVE_WALLS_CM
     by_kind = {}
     if data.get("water_z") is not None:
         by_kind["sea"] = data["water_z"] - SEA_FLOOR_BELOW_WATER_CM

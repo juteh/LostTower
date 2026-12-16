@@ -203,6 +203,52 @@ class LowWallTest(unittest.TestCase):
         self.assertEqual(tc.low_walls(g, boxes), ["Rim_1_L"])
 
 
+def _load(map_name):
+    import json
+    p = os.path.join(os.path.dirname(__file__), "..", "graybox_%s.json" % map_name)
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _edge_outside_heights(grid):
+    nx, ny = grid["nx"], grid["ny"]
+    return [grid["h"][i] for i in range(nx * ny)
+            if (i % nx in (0, nx - 1) or i // nx in (0, ny - 1)) and grid["kind"][i] == "outside"]
+
+
+class HillTest(unittest.TestCase):
+    def test_hill_covers_bound_tops(self):
+        # Dschungel hat keine wall-Boxen, nur 30 m hohe Bound_-Boxen: der Außenring muss darüber liegen.
+        grid, _, _ = tc.generate(_load("L_Jungle"), seed=1)
+        self.assertGreaterEqual(min(_edge_outside_heights(grid)), 3000.0 + tc.HILL_ABOVE_WALLS_CM - 160.0)
+
+
+class FrameTest(unittest.TestCase):
+    """Ein vorhandenes Landscape gibt den Rahmen vor, damit Layout-Änderungen kein Neuanlegen erzwingen."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = _load("L_Bay")
+        cls.base, _, _ = tc.generate(cls.data, seed=1)
+
+    def test_frame_is_kept(self):
+        ox, oy = self.base["origin"]
+        frame = dict(origin=(ox - 1000.0, oy - 1000.0), nx=self.base["nx"] + 63, ny=self.base["ny"] + 63)
+        grid, weights, _ = tc.generate(self.data, seed=1, frame=frame)
+        self.assertEqual(grid["origin"], frame["origin"])
+        self.assertEqual((grid["nx"], grid["ny"]), (frame["nx"], frame["ny"]))
+        self.assertEqual(len(weights["Sand"]), frame["nx"] * frame["ny"])
+        for a in self.data["anchors"]:
+            if a["ground_offset"] is not None:
+                self.assertAlmostEqual(tc.sample_height(grid, a["x"], a["y"]), a["z"] - a["ground_offset"], delta=2.0, msg=a["name"])
+
+    def test_frame_too_small_raises(self):
+        ox, oy = self.base["origin"]
+        frame = dict(origin=(ox + 20000.0, oy), nx=self.base["nx"], ny=self.base["ny"])
+        with self.assertRaises(ValueError):
+            tc.generate(self.data, seed=1, frame=frame)
+
+
 class GenerateTest(unittest.TestCase):
     """Gesamtlauf auf der echten Graybox der Bucht."""
 

@@ -29,6 +29,17 @@ def find_landscape(world, map_name):
     return None
 
 
+def _landscape_frame(world, map_name):
+    """Rahmen (origin, nx, ny) des vorhandenen Landscapes, sonst None. Ein erneuter Lauf rastert in diesen
+    Rahmen, damit Layout-Änderungen in der JSON das Landscape (und die Ebene Manual) nicht ersetzen."""
+    land = find_landscape(world, map_name)
+    if land is None:
+        return None
+    res = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem).get_landscape_resolution(land)
+    loc = land.get_actor_location()
+    return dict(origin=(loc.x, loc.y), nx=res.x, ny=res.y)
+
+
 def _ensure_landscape(world, map_name, grid):
     les = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
     land = find_landscape(world, map_name)
@@ -46,7 +57,7 @@ def _ensure_landscape(world, map_name, grid):
     if abs(loc.x - grid["origin"][0]) > 1 or abs(loc.y - grid["origin"][1]) > 1:
         raise RuntimeError("Landscape %s liegt bei %.0f/%.0f statt %.0f/%.0f" % (_label(map_name), loc.x, loc.y, *grid["origin"]))
     if (res.x, res.y) != (grid["nx"], grid["ny"]):
-        raise RuntimeError("Landscape %s hat %dx%d statt %dx%d – Layout in der JSON geändert? Landscape löschen und neu erzeugen."
+        raise RuntimeError("Landscape %s hat %dx%d statt %dx%d – Rahmen passt nicht zum Grid."
                            % (_label(map_name), res.x, res.y, grid["nx"], grid["ny"]))
     _ensure_edit_layers(land)
     for layer in tc.LAYERS:
@@ -147,7 +158,7 @@ def build_map(map_name, seed=1, save=True):
         les.load_level("/Game/LostTower/Maps/" + map_name)
         world = unreal.EditorLevelLibrary.get_editor_world()
     data = gx.load(map_name)
-    grid, weights, low = tc.generate(data, seed)
+    grid, weights, low = tc.generate(data, seed, frame=_landscape_frame(world, map_name))
     land = _ensure_landscape(world, map_name, grid)
     lsub = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
     lsub.set_heightmap_data(land, GENERATED, grid["h"])
