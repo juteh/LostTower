@@ -33,6 +33,16 @@ protected:
 	UPROPERTY(meta = (BindWidgetOptional))
 	TObjectPtr<UWidget> MoreIndicator;
 
+	/** Zonenname bei Ankunft (aus ALTZoneInfo der Map); ohne ZoneInfo bleibt er verborgen. */
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UWidget> ZoneNamePanel;
+
+	UPROPERTY(meta = (BindWidgetOptional))
+	TObjectPtr<UTextBlock> ZoneNameText;
+
+	UPROPERTY(EditDefaultsOnly, Category = "Zone", meta = (ClampMin = "0.0"))
+	float ZoneNameSeconds = 3.0f;
+
 private:
 	UFUNCTION()
 	void HandlePageChanged(FText Text, bool bHasMore);
@@ -46,4 +56,9 @@ private:
 	void UpdateHint();
 
 	FTimerHandle HintTimer;
+
+	/** Zonenname aus ALTZoneInfo für ZoneNameSeconds einblenden. */
+	void ShowZoneName();
+
+	FTimerHandle ZoneNameTimer;
 };

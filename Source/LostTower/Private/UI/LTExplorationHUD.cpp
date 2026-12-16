@@ -2,6 +2,7 @@
 #include "Combat/LTBattleManager.h"
 #include "UI/LTTextBox.h"
 #include "World/LTInteractable.h"
+#include "World/LTZoneInfo.h"
 #include "Components/TextBlock.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -25,6 +26,32 @@ void ULTExplorationHUD::NativeConstruct()
 			HandlePageChanged(TextBox->GetCurrentPage(), TextBox->HasMorePages());
 		}
 	}
+	ShowZoneName();
+}
+
+void ULTExplorationHUD::ShowZoneName()
+{
+	const ALTZoneInfo* Zone = Cast<ALTZoneInfo>(UGameplayStatics::GetActorOfClass(this, ALTZoneInfo::StaticClass()));
+	if (ZoneNamePanel)
+	{
+		ZoneNamePanel->SetVisibility(ESlateVisibility::Collapsed);
+	}
+	if (!ZoneNamePanel || !ZoneNameText || !Zone || Zone->ZoneName.IsEmpty())
+	{
+		return;
+	}
+	ZoneNameText->SetText(Zone->ZoneName);
+	ZoneNamePanel->SetVisibility(ESlateVisibility::HitTestInvisible);
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().SetTimer(ZoneNameTimer, FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			if (ZoneNamePanel)
+			{
+				ZoneNamePanel->SetVisibility(ESlateVisibility::Collapsed);
+			}
+		}), ZoneNameSeconds, false);
+	}
 }
 
 void ULTExplorationHUD::NativeDestruct()
@@ -37,6 +64,7 @@ void ULTExplorationHUD::NativeDestruct()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(HintTimer);
+		World->GetTimerManager().ClearTimer(ZoneNameTimer);
 	}
 	Super::NativeDestruct();
 }
