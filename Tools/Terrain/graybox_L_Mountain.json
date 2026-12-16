@@ -1,0 +1,1155 @@
+{
+ "map": "L_Mountain",
+ "biome": "mountain",
+ "water_z": null,
+ "boxes": [
+  {
+   "name": "StartArea",
+   "kind": "ground",
+   "center": [
+    -375.0,
+    0.0,
+    -50.0
+   ],
+   "half": [
+    1125.0,
+    2500.0,
+    50.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Terrace_0",
+   "kind": "ground",
+   "center": [
+    2000.0,
+    0.0,
+    -200.0
+   ],
+   "half": [
+    1250.0,
+    3500.0,
+    200.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Ramp_0",
+   "kind": "path",
+   "center": [
+    2850.0,
+    2.2737367544323206e-13,
+    450.0
+   ],
+   "half": [
+    2061.5528128088304,
+    400.0,
+    50.0
+   ],
+   "rot": [
+    14.036243438720712,
+    89.99999999999999,
+    -0.0
+   ]
+  },
+  {
+   "name": "Terrace_1",
+   "kind": "ground",
+   "center": [
+    4500.0,
+    0.0,
+    300.0
+   ],
+   "half": [
+    1250.0,
+    3500.0,
+    700.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Ramp_1",
+   "kind": "path",
+   "center": [
+    5350.0,
+    0.0,
+    1450.0
+   ],
+   "half": [
+    2061.5528128088304,
+    400.0,
+    50.0
+   ],
+   "rot": [
+    14.036243438720712,
+    -89.99999999999999,
+    -0.0
+   ]
+  },
+  {
+   "name": "Terrace_2",
+   "kind": "ground",
+   "center": [
+    7000.0,
+    0.0,
+    800.0
+   ],
+   "half": [
+    1250.0,
+    3500.0,
+    1200.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Ramp_2",
+   "kind": "path",
+   "center": [
+    7850.000000000001,
+    2.2737367544323206e-13,
+    2450.0
+   ],
+   "half": [
+    2061.5528128088304,
+    400.0,
+    50.0
+   ],
+   "rot": [
+    14.036243438720712,
+    89.99999999999999,
+    -0.0
+   ]
+  },
+  {
+   "name": "Terrace_3",
+   "kind": "ground",
+   "center": [
+    9500.0,
+    0.0,
+    1300.0
+   ],
+   "half": [
+    1250.0,
+    3500.0,
+    1700.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Ramp_3",
+   "kind": "path",
+   "center": [
+    10350.0,
+    0.0,
+    3450.0
+   ],
+   "half": [
+    2061.5528128088304,
+    400.0,
+    50.0
+   ],
+   "rot": [
+    14.036243438720712,
+    -89.99999999999999,
+    -0.0
+   ]
+  },
+  {
+   "name": "Terrace_4",
+   "kind": "ground",
+   "center": [
+    12000.0,
+    0.0,
+    1800.0
+   ],
+   "half": [
+    1250.0,
+    3500.0,
+    2200.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Ramp_4",
+   "kind": "path",
+   "center": [
+    12850.0,
+    2.2737367544323206e-13,
+    4450.0
+   ],
+   "half": [
+    2061.5528128088304,
+    400.0,
+    50.0
+   ],
+   "rot": [
+    14.036243438720712,
+    89.99999999999999,
+    -0.0
+   ]
+  },
+  {
+   "name": "Terrace_5",
+   "kind": "ground",
+   "center": [
+    14500.0,
+    0.0,
+    2300.0
+   ],
+   "half": [
+    1250.0,
+    3500.0,
+    2700.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Ramp_5",
+   "kind": "path",
+   "center": [
+    15350.0,
+    0.0,
+    5450.0
+   ],
+   "half": [
+    2061.5528128088304,
+    400.0,
+    50.0
+   ],
+   "rot": [
+    14.036243438720712,
+    -89.99999999999999,
+    -0.0
+   ]
+  },
+  {
+   "name": "Plateau",
+   "kind": "ground",
+   "center": [
+    20375.0,
+    0.0,
+    2800.0
+   ],
+   "half": [
+    4625.0,
+    6000.0,
+    3200.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "TowerBase",
+   "kind": "keep",
+   "center": [
+    22500.0,
+    0.0,
+    12000.0
+   ],
+   "half": [
+    2500.0,
+    2500.0,
+    6000.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_0_L",
+   "kind": "wall",
+   "center": [
+    2000.0,
+    -3650.0,
+    600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_0_R",
+   "kind": "wall",
+   "center": [
+    2000.0,
+    3650.0,
+    600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_1_L",
+   "kind": "wall",
+   "center": [
+    4500.0,
+    -3650.0,
+    1600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_1_R",
+   "kind": "wall",
+   "center": [
+    4500.0,
+    3650.0,
+    1600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_2_R",
+   "kind": "wall",
+   "center": [
+    7000.0,
+    3650.0,
+    2600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_3_L",
+   "kind": "wall",
+   "center": [
+    9500.0,
+    -3650.0,
+    3600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_3_R",
+   "kind": "wall",
+   "center": [
+    9500.0,
+    3650.0,
+    3600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_4_L",
+   "kind": "wall",
+   "center": [
+    12000.0,
+    -3650.0,
+    4600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_5_L",
+   "kind": "wall",
+   "center": [
+    14500.0,
+    -3650.0,
+    5600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_5_R",
+   "kind": "wall",
+   "center": [
+    14500.0,
+    3650.0,
+    5600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_Start_L",
+   "kind": "wall",
+   "center": [
+    -375.0,
+    -2650.0,
+    750.0
+   ],
+   "half": [
+    1125.0,
+    150.0,
+    750.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_Start_R",
+   "kind": "wall",
+   "center": [
+    -375.0,
+    2650.0,
+    750.0
+   ],
+   "half": [
+    1125.0,
+    150.0,
+    750.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_Plateau_L",
+   "kind": "wall",
+   "center": [
+    20375.0,
+    -6150.0,
+    6600.0
+   ],
+   "half": [
+    4625.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_Plateau_R",
+   "kind": "wall",
+   "center": [
+    20375.0,
+    6150.0,
+    6600.0
+   ],
+   "half": [
+    4625.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Rim_Plateau_Back",
+   "kind": "wall",
+   "center": [
+    25150.0,
+    -9.094947017729282e-13,
+    6600.0
+   ],
+   "half": [
+    6000.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    89.99999999999999,
+    -0.0
+   ]
+  },
+  {
+   "name": "Massif_L",
+   "kind": "wall",
+   "center": [
+    11000.0,
+    -9000.0,
+    4000.0
+   ],
+   "half": [
+    14000.0,
+    2500.0,
+    4000.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Massif_R",
+   "kind": "wall",
+   "center": [
+    11000.0,
+    9000.0,
+    4000.0
+   ],
+   "half": [
+    14000.0,
+    2500.0,
+    4000.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "EliteLedge",
+   "kind": "ground",
+   "center": [
+    7000.0,
+    -5250.0,
+    1800.0
+   ],
+   "half": [
+    1250.0,
+    1750.0,
+    200.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "EliteLedge_Rim",
+   "kind": "wall",
+   "center": [
+    7000.0,
+    -7150.0,
+    2600.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    600.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "ViewLedge",
+   "kind": "ground",
+   "center": [
+    12000.0,
+    5000.0,
+    3800.0
+   ],
+   "half": [
+    1250.0,
+    1500.0,
+    200.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "ViewLedge_Rim",
+   "kind": "wall",
+   "center": [
+    12000.0,
+    6650.0,
+    4200.0
+   ],
+   "half": [
+    1250.0,
+    150.0,
+    200.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Boulder_0",
+   "kind": "keep",
+   "center": [
+    3900.0,
+    -2800.0,
+    1150.0
+   ],
+   "half": [
+    150.0,
+    195.0,
+    150.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Boulder_1",
+   "kind": "keep",
+   "center": [
+    9700.0,
+    2800.0,
+    3200.0
+   ],
+   "half": [
+    200.0,
+    260.0,
+    200.0
+   ],
+   "rot": [
+    0.0,
+    25.000000000000014,
+    -0.0
+   ]
+  },
+  {
+   "name": "Boulder_2",
+   "kind": "keep",
+   "center": [
+    13800.0,
+    -2600.0,
+    5175.0
+   ],
+   "half": [
+    175.0,
+    227.5,
+    175.0
+   ],
+   "rot": [
+    0.0,
+    50.00000000000002,
+    -0.0
+   ]
+  },
+  {
+   "name": "Boulder_3",
+   "kind": "keep",
+   "center": [
+    20000.0,
+    -4000.0,
+    6250.0
+   ],
+   "half": [
+    250.0,
+    325.0,
+    250.0
+   ],
+   "rot": [
+    0.0,
+    74.99999999999997,
+    -0.0
+   ]
+  },
+  {
+   "name": "Gate_ToJungle_PostL",
+   "kind": "keep",
+   "center": [
+    -1350.0,
+    -599.9999999999999,
+    300.0
+   ],
+   "half": [
+    75.0,
+    75.0,
+    300.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Gate_ToJungle_PostR",
+   "kind": "keep",
+   "center": [
+    -1350.0,
+    600.0000000000001,
+    300.0
+   ],
+   "half": [
+    75.0,
+    75.0,
+    300.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Gate_ToJungle_Lintel",
+   "kind": "keep",
+   "center": [
+    -1350.0,
+    2.2737367544323206e-13,
+    650.0
+   ],
+   "half": [
+    75.0,
+    675.0,
+    50.0
+   ],
+   "rot": [
+    0.0,
+    180.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Gate_ToTowerHall_PostL",
+   "kind": "keep",
+   "center": [
+    19850.0,
+    500.0,
+    6300.0
+   ],
+   "half": [
+    75.0,
+    75.0,
+    300.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Gate_ToTowerHall_PostR",
+   "kind": "keep",
+   "center": [
+    19850.0,
+    -500.0,
+    6300.0
+   ],
+   "half": [
+    75.0,
+    75.0,
+    300.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "Gate_ToTowerHall_Lintel",
+   "kind": "keep",
+   "center": [
+    19850.0,
+    0.0,
+    6650.0
+   ],
+   "half": [
+    75.0,
+    575.0,
+    50.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  },
+  {
+   "name": "ArenaFloor",
+   "kind": "ground",
+   "center": [
+    10000.0,
+    30000.0,
+    -50.0
+   ],
+   "half": [
+    1250.0,
+    1250.0,
+    50.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    -0.0
+   ]
+  }
+ ],
+ "anchors": [
+  {
+   "name": "PlayerStart_Default",
+   "cls": "PlayerStart",
+   "x": 400.0,
+   "y": 600.0,
+   "z": 100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "PlayerStart_FromJungle",
+   "cls": "PlayerStart",
+   "x": 400.0,
+   "y": 0.0,
+   "z": 100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Gate_ToJungle",
+   "cls": "LTZoneGate",
+   "x": -1350.0,
+   "y": 0.0,
+   "z": 200.0,
+   "ground_offset": 200.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Gate_ToTowerHall",
+   "cls": "LTZoneGate",
+   "x": 19850.0,
+   "y": 0.0,
+   "z": 6200.0,
+   "ground_offset": 200.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Campfire_JungleGate",
+   "cls": "BP_Campfire_C",
+   "x": 300.0,
+   "y": 1800.0,
+   "z": 0.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Campfire_Mid",
+   "cls": "BP_Campfire_C",
+   "x": 8900.0,
+   "y": -3000.0,
+   "z": 3000.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Campfire_TowerGate",
+   "cls": "BP_Campfire_C",
+   "x": 16500.0,
+   "y": 3500.0,
+   "z": 6000.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Chest_Terrace1",
+   "cls": "BP_Chest_C",
+   "x": 3600.0,
+   "y": 3000.0,
+   "z": 1000.0000000000001,
+   "ground_offset": 1.1368683772161603e-13,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Chest_EliteLedge",
+   "cls": "BP_Chest_C",
+   "x": 7000.0,
+   "y": -6300.0,
+   "z": 2000.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Chest_ViewLedge",
+   "cls": "BP_Chest_C",
+   "x": 12000.0,
+   "y": 5900.0,
+   "z": 3999.9999999999995,
+   "ground_offset": -4.547473508864641e-13,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Chest_Plateau",
+   "cls": "BP_Chest_C",
+   "x": 17500.0,
+   "y": -4500.0,
+   "z": 6000.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Inscription_Foot",
+   "cls": "BP_Inscription_C",
+   "x": 300.0,
+   "y": -1800.0,
+   "z": 0.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Inscription_Mid",
+   "cls": "BP_Inscription_C",
+   "x": 8900.0,
+   "y": -1500.0,
+   "z": 3000.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Inscription_Plateau",
+   "cls": "BP_Inscription_C",
+   "x": 18800.0,
+   "y": -1600.0,
+   "z": 6000.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "BattleArena",
+   "cls": "LTBattleArena",
+   "x": 10000.0,
+   "y": 30000.0,
+   "z": 0.0,
+   "ground_offset": 0.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Enemy_Mountain_2_GoblinGoblin",
+   "cls": "BP_OverworldEnemy_C",
+   "x": 4000.0,
+   "y": 0.0,
+   "z": 1100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Enemy_Mountain_3_CrabCrabCrab",
+   "cls": "BP_OverworldEnemy_C",
+   "x": 6500.0,
+   "y": 0.0,
+   "z": 2100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Enemy_Mountain_4_GoblinGoblinCrab",
+   "cls": "BP_OverworldEnemy_C",
+   "x": 9000.0,
+   "y": 2000.0,
+   "z": 3100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Enemy_Mountain_5_GoblinCrabCrab",
+   "cls": "BP_OverworldEnemy_C",
+   "x": 11500.0,
+   "y": 0.0,
+   "z": 4100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Enemy_Mountain_6_GoblinGoblinGoblin",
+   "cls": "BP_OverworldEnemy_C",
+   "x": 14000.0,
+   "y": 0.0,
+   "z": 5100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Enemy_Mountain_1_GoblinCrab",
+   "cls": "BP_OverworldEnemy_C",
+   "x": 19000.0,
+   "y": -4999.999999999996,
+   "z": 6100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Enemy_Mountain_7_GoblinGoblinCrab",
+   "cls": "BP_OverworldEnemy_C",
+   "x": 22000.0,
+   "y": 4500.0,
+   "z": 6100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  },
+  {
+   "name": "Enemy_Mountain_Elite",
+   "cls": "BP_OverworldEnemy_C",
+   "x": 7000.0,
+   "y": -5299.999999999996,
+   "z": 2100.0,
+   "ground_offset": 100.0,
+   "lock_r": 400.0
+  }
+ ],
+ "baseline": {
+  "paths": {
+   "PlayerStart_Default->Gate_ToJungle": 1850.0,
+   "PlayerStart_Default->Gate_ToTowerHall": 40740.1,
+   "PlayerStart_Default->Campfire_JungleGate": 1204.2,
+   "PlayerStart_Default->Campfire_Mid": 24241.5,
+   "PlayerStart_Default->Campfire_TowerGate": 41605.7,
+   "PlayerStart_Default->Chest_Terrace1": 8499.7,
+   "PlayerStart_Default->Chest_EliteLedge": 17565.3,
+   "PlayerStart_Default->Chest_ViewLedge": 32610.4,
+   "PlayerStart_Default->Chest_Plateau": 40262.2,
+   "PlayerStart_Default->Inscription_Foot": 2400.3,
+   "PlayerStart_Default->Inscription_Mid": 22303.3,
+   "PlayerStart_Default->Inscription_Plateau": 39908.2,
+   "PlayerStart_Default->Enemy_Mountain_2_GoblinGoblin": 9389.2,
+   "PlayerStart_Default->Enemy_Mountain_3_CrabCrabCrab": 15123.7,
+   "PlayerStart_Default->Enemy_Mountain_4_GoblinGoblinCrab": 19610.8,
+   "PlayerStart_Default->Enemy_Mountain_5_GoblinCrabCrab": 26611.8,
+   "PlayerStart_Default->Enemy_Mountain_6_GoblinGoblinGoblin": 32361.1,
+   "PlayerStart_Default->Enemy_Mountain_1_GoblinCrab": 41402.8,
+   "PlayerStart_Default->Enemy_Mountain_7_GoblinGoblinCrab": 45072.3,
+   "PlayerStart_Default->Enemy_Mountain_Elite": 16706.4,
+   "PlayerStart_FromJungle->Gate_ToJungle": 1750.0,
+   "PlayerStart_FromJungle->Gate_ToTowerHall": 40362.9,
+   "PlayerStart_FromJungle->Campfire_JungleGate": 1802.8,
+   "PlayerStart_FromJungle->Campfire_Mid": 23763.5,
+   "PlayerStart_FromJungle->Campfire_TowerGate": 41228.5,
+   "PlayerStart_FromJungle->Chest_Terrace1": 8122.5,
+   "PlayerStart_FromJungle->Chest_EliteLedge": 17125.3,
+   "PlayerStart_FromJungle->Chest_ViewLedge": 32233.2,
+   "PlayerStart_FromJungle->Chest_Plateau": 39784.3,
+   "PlayerStart_FromJungle->Inscription_Foot": 1800.4,
+   "PlayerStart_FromJungle->Inscription_Mid": 21926.1,
+   "PlayerStart_FromJungle->Inscription_Plateau": 39531.0,
+   "PlayerStart_FromJungle->Enemy_Mountain_2_GoblinGoblin": 9012.0,
+   "PlayerStart_FromJungle->Enemy_Mountain_3_CrabCrabCrab": 14746.5,
+   "PlayerStart_FromJungle->Enemy_Mountain_4_GoblinGoblinCrab": 19233.6,
+   "PlayerStart_FromJungle->Enemy_Mountain_5_GoblinCrabCrab": 26234.6,
+   "PlayerStart_FromJungle->Enemy_Mountain_6_GoblinGoblinGoblin": 31983.9,
+   "PlayerStart_FromJungle->Enemy_Mountain_1_GoblinCrab": 40924.9,
+   "PlayerStart_FromJungle->Enemy_Mountain_7_GoblinGoblinCrab": 44695.1,
+   "PlayerStart_FromJungle->Enemy_Mountain_Elite": 16228.5
+  },
+  "gpu_ms": 4.92,
+  "gpu_note": "PIE am Standard-PlayerStart, Graybox, 16.12.2026"
+ }
+}
