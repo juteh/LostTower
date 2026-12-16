@@ -116,12 +116,55 @@ void ULTWorldStateSubsystem::HandlePostWorldInit(UWorld* World, const UWorld::In
 	}
 }
 
+bool ULTWorldStateSubsystem::TravelToZone(APawn* Hero, TSoftObjectPtr<UWorld> TargetMap, FName ArrivalTag)
+{
+	const ULTCombatantComponent* Combatant = Hero ? Hero->FindComponentByClass<ULTCombatantComponent>() : nullptr;
+	const ULTInventoryComponent* Inventory = Hero ? Hero->FindComponentByClass<ULTInventoryComponent>() : nullptr;
+	if (!Combatant || !Inventory || TargetMap.IsNull())
+	{
+		UE_LOG(LogLTWorldState, Warning, TEXT("TravelToZone: hero components or target map missing."));
+		return false;
+	}
+	FLTHeroSave HeroSave;
+	LTSave::CaptureHero(*Combatant, *Inventory, Hero->FindComponentByClass<ULTEquipmentComponent>(), HeroSave);
+	PendingTravel = MoveTemp(HeroSave);
+	UGameplayStatics::OpenLevelBySoftObjectPtr(Hero, TargetMap, true, LTTravel::MakeOptions(ArrivalTag));
+	return true;
+}
+
 void ULTWorldStateSubsystem::HandleWorldBeginPlay(TWeakObjectPtr<UWorld> World)
 {
-	if (PendingRestore && World.IsValid())
+	if (!World.IsValid())
 	{
+		return;
+	}
+	if (PendingRestore)
+	{
+		// Laden hat Vorrang vor einem gleichzeitig angefangenen Zonenwechsel.
+		PendingTravel.Reset();
 		RestoreHero(*World);
 	}
+	else if (PendingTravel.IsSet())
+	{
+		const FLTHeroSave HeroSave = PendingTravel.GetValue();
+		PendingTravel.Reset();
+		ApplyHeroSave(*World, HeroSave);
+	}
+}
+
+bool ULTWorldStateSubsystem::ApplyHeroSave(UWorld& World, const FLTHeroSave& HeroSave)
+{
+	APawn* Hero = UGameplayStatics::GetPlayerPawn(&World, 0);
+	ULTCombatantComponent* Combatant = Hero ? Hero->FindComponentByClass<ULTCombatantComponent>() : nullptr;
+	ULTInventoryComponent* Inventory = Hero ? Hero->FindComponentByClass<ULTInventoryComponent>() : nullptr;
+	const ALTBattleManager* Manager = Cast<ALTBattleManager>(UGameplayStatics::GetActorOfClass(&World, ALTBattleManager::StaticClass()));
+	if (!Combatant || !Inventory || !Manager || !Manager->HeroGrowth)
+	{
+		UE_LOG(LogLTWorldState, Warning, TEXT("ApplyHeroSave: hero components or HeroGrowth missing, hero state not applied."));
+		return false;
+	}
+	LTSave::ApplyHero(HeroSave, *Combatant, *Inventory, Hero->FindComponentByClass<ULTEquipmentComponent>(), *Manager->HeroGrowth);
+	return true;
 }
 
 void ULTWorldStateSubsystem::RestoreHero(UWorld& World)
@@ -129,16 +172,11 @@ void ULTWorldStateSubsystem::RestoreHero(UWorld& World)
 	ULTSaveGame* Save = PendingRestore;
 	PendingRestore = nullptr;
 
-	APawn* Hero = UGameplayStatics::GetPlayerPawn(&World, 0);
-	ULTCombatantComponent* Combatant = Hero ? Hero->FindComponentByClass<ULTCombatantComponent>() : nullptr;
-	ULTInventoryComponent* Inventory = Hero ? Hero->FindComponentByClass<ULTInventoryComponent>() : nullptr;
-	const ALTBattleManager* Manager = Cast<ALTBattleManager>(UGameplayStatics::GetActorOfClass(&World, ALTBattleManager::StaticClass()));
-	if (!Combatant || !Inventory || !Manager || !Manager->HeroGrowth)
+	if (!ApplyHeroSave(World, Save->Hero))
 	{
-		UE_LOG(LogLTWorldState, Warning, TEXT("RestoreHero: hero components or HeroGrowth missing, save not applied."));
 		return;
 	}
-	LTSave::ApplyHero(Save->Hero, *Combatant, *Inventory, Hero->FindComponentByClass<ULTEquipmentComponent>(), *Manager->HeroGrowth);
+	APawn* Hero = UGameplayStatics::GetPlayerPawn(&World, 0);
 
 	for (TActorIterator<ALTCampfire> It(&World); It; ++It)
 	{

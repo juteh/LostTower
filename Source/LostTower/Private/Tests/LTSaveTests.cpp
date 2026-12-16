@@ -9,6 +9,7 @@
 #include "Save/LTSave.h"
 #include "Engine/CurveTable.h"
 #include "Engine/DataTable.h"
+#include "Engine/GameInstance.h"
 
 namespace LTTestM3a
 {
@@ -147,6 +148,24 @@ bool FLTZoneWorldIdFormatTest::RunTest(const FString& Parameters)
 	TestNotEqual(TEXT("gleicher Actor-Name in zwei Maps"),
 		LTWorldIds::MakeId(TEXT("L_Bay"), TEXT("BP_Chest_C_1")), LTWorldIds::MakeId(TEXT("L_Jungle"), TEXT("BP_Chest_C_1")));
 	TestEqual(TEXT("ohne Map kein Präfix"), LTWorldIds::MakeId(TEXT(""), TEXT("X")), FName(TEXT("X")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTZoneTravelOptionsTest, "LostTower.Zone.TravelOptions", LTTestM3a::Flags)
+bool FLTZoneTravelOptionsTest::RunTest(const FString& Parameters)
+{
+	TestEqual(TEXT("mit Tag"), LTTravel::MakeOptions(TEXT("FromBay")), FString(TEXT("Portal=FromBay")));
+	TestEqual(TEXT("ohne Tag"), LTTravel::MakeOptions(NAME_None), FString());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTZoneTravelRejectsInvalidTest, "LostTower.Zone.TravelRejectsInvalid", LTTestM3a::Flags)
+bool FLTZoneTravelRejectsInvalidTest::RunTest(const FString& Parameters)
+{
+	UGameInstance* GameInstance = NewObject<UGameInstance>(GetTransientPackage());
+	ULTWorldStateSubsystem* WorldState = NewObject<ULTWorldStateSubsystem>(GameInstance);
+	TestFalse(TEXT("ohne Held und Ziel"), WorldState->TravelToZone(nullptr, TSoftObjectPtr<UWorld>(), TEXT("FromBay")));
+	TestFalse(TEXT("nicht unterwegs"), WorldState->IsTravelling());
 	return true;
 }
 

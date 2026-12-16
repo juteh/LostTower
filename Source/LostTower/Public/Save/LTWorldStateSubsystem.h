@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Engine/World.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "Save/LTSave.h"
 #include "LTWorldStateSubsystem.generated.h"
 
 class AActor;
@@ -92,10 +93,25 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "World State")
 	FLTOnEnemiesReset OnEnemiesReset;
 
+	/**
+	 * Zonenwechsel: Held erfassen, Zielmap mit "Portal=<ArrivalTag>" öffnen (PlayerStart mit diesem Tag),
+	 * nach dem Laden Held ohne Teleport wiederherstellen. False ohne Held/Komponenten oder ohne Ziel.
+	 */
+	bool TravelToZone(APawn* Hero, TSoftObjectPtr<UWorld> TargetMap, FName ArrivalTag);
+
+	/** Zonenwechsel läuft (Held erfasst, Zielmap noch nicht begonnen). */
+	bool IsTravelling() const { return PendingTravel.IsSet(); }
+
 private:
 	void HandlePostWorldInit(UWorld* World, const UWorld::InitializationValues IVS);
 	void HandleWorldBeginPlay(TWeakObjectPtr<UWorld> World);
 	void RestoreHero(UWorld& World);
+
+	/** Heldenwerte auf den Spieler-Pawn der Welt anwenden. False, wenn Held/Komponenten/HeroGrowth fehlen. */
+	bool ApplyHeroSave(UWorld& World, const FLTHeroSave& HeroSave);
+
+	/** Heldenzustand während eines Zonenwechsels (kein UPROPERTY nötig: enthält keine UObject-Referenzen). */
+	TOptional<FLTHeroSave> PendingTravel;
 
 	FLTIdSet DefeatedEnemies;
 	FLTIdSet OpenedChests;
