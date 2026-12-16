@@ -1,0 +1,179 @@
+"""Tests für den Gelände-Rechenkern. Lauf (Engine-Python, kein unreal nötig):
+"C:/Program Files/Epic Games/UE_5.9/Engine/Binaries/ThirdParty/Python3/3.13/Win64/python.exe" -m unittest discover -s Tools/Terrain/tests -v
+"""
+import math
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import terrain_core as tc  # noqa: E402
+
+
+def box(name, center, half, rot=(0.0, 0.0, 0.0), kind=None):
+    return dict(name=name, kind=kind or tc.classify(name), center=center, half=half, rot=rot)
+
+
+def flat_grid(nx, ny, h=0.0, kind="ground"):
+    return dict(origin=(0.0, 0.0), cell=100, nx=nx, ny=ny, h=[h] * (nx * ny), kind=[kind] * (nx * ny), locked=set(), arena=set())
+
+
+class ClassifyTest(unittest.TestCase):
+    def test_classify(self):
+        self.assertEqual(tc.classify("EliteLedge_Rim3"), "wall")
+        self.assertEqual(tc.classify("EliteLedge2"), "ground")
+        self.assertEqual(tc.classify("Ledge_Ramp"), "path")
+        self.assertEqual(tc.classify("Bound_Sea"), "bound")
+        self.assertEqual(tc.classify("ShallowWater"), "sea")
+        self.assertEqual(tc.classify("Thicket12"), "keep")
+        with self.assertRaises(ValueError):
+            tc.classify("Foo")
+
+
+class TopZTest(unittest.TestCase):
+    def test_top_z_flat(self):
+        b = box("Beach", (0.0, 0.0, 0.0), (500.0, 500.0, 50.0))
+        self.assertAlmostEqual(tc.top_z(b, 100.0, -200.0), 50.0, places=3)
+        self.assertIsNone(tc.top_z(b, 600.0, 0.0))
+
+    def test_top_z_pitched(self):
+        b = box("Ramp", (0.0, 0.0, 0.0), (500.0, 100.0, 50.0), rot=(20.0, 0.0, 0.0))
+        self.assertAlmostEqual(tc.top_z(b, 0.0, 0.0), 50.0 / math.cos(math.radians(20.0)), delta=1.0)
+        rise = tc.top_z(b, 200.0, 0.0) - tc.top_z(b, 100.0, 0.0)
+        self.assertAlmostEqual(rise, 100.0 * math.tan(math.radians(20.0)), delta=1.0)
+
+    def test_top_z_yawed(self):
+        b = box("Beach", (0.0, 0.0, 0.0), (500.0, 50.0, 50.0), rot=(0.0, 90.0, 0.0))
+        self.assertIsNotNone(tc.top_z(b, 0.0, 400.0))
+        self.assertIsNone(tc.top_z(b, 400.0, 0.0))
+
+
+class GridTest(unittest.TestCase):
+    def test_grid_resolution(self):
+        g = tc.make_grid([box("Beach", (0.0, 0.0, 0.0), (3000.0, 1200.0, 50.0))], [], margin_cm=1000)
+        self.assertEqual((g["nx"] - 1) % 63, 0)
+        self.assertEqual((g["ny"] - 1) % 63, 0)
+        self.assertLessEqual(g["origin"][0], -4000.0)
+        self.assertGreaterEqual(g["origin"][0] + (g["nx"] - 1) * 100, 4000.0)
+
+    def test_rasterize_kinds(self):
+        boxes = [box("Beach", (0.0, 0.0, -50.0), (2000.0, 2000.0, 50.0)),
+                 box("Cliff_Left", (0.0, 1500.0, 500.0), (2000.0, 200.0, 500.0)),
+                 box("ArenaFloor", (-1000.0, -1000.0, -50.0), (300.0, 300.0, 50.0))]
+        g = tc.make_grid(boxes, [], margin_cm=500)
+        tc.rasterize(g, boxes)
+        i = tc.index_at(g, 0.0, 0.0)
+        self.assertEqual(g["kind"][i], "ground")
+        self.assertAlmostEqual(g["h"][i], 0.0, places=3)
+        j = tc.index_at(g, 0.0, 1500.0)
+        self.assertEqual(g["kind"][j], "wall")
+        self.assertAlmostEqual(g["h"][j], 1000.0, places=3)
+        self.assertIn(tc.index_at(g, -1000.0, -1000.0), g["arena"])
+        self.assertIn(tc.index_at(g, -1000.0, -1000.0), g["locked"])
+        self.assertEqual(g["kind"][tc.index_at(g, 2400.0, 0.0)], "outside")
+
+    def test_fill_outside(self):
+        g = flat_grid(64, 1, h=500.0)
+        for i in range(10, 64):
+            g["kind"][i] = "outside"
+            g["h"][i] = 0.0
+        tc.fill_outside(g, edge_z=-300.0, falloff_cm=2000)
+        self.assertAlmostEqual(g["h"][10], 500.0, delta=60.0)
+        self.assertAlmostEqual(g["h"][63], -300.0, delta=1.0)
+        self.assertTrue(all(g["h"][i] >= g["h"][i + 1] - 1e-6 for i in range(10, 63)))
+
+
+class SmoothTest(unittest.TestCase):
+    def test_step_stays_steep(self):
+        g = flat_grid(20, 5)
+        for y in range(5):
+            for x in range(10, 20):
+                g["h"][y * 20 + x] = 200.0
+        tc.smooth(g, [])
+        self.assertGreater(tc.slope_deg(g, 2 * 20 + 10), 55.0)
+
+    def test_ramp_smooths(self):
+        g = flat_grid(30, 5)
+        for y in range(5):
+            for x in range(30):
+                g["h"][y * 30 + x] = max(0.0, min(200.0, (x - 10) * 20.0))
+        tc.smooth(g, [])
+        row = [g["h"][2 * 30 + x] for x in range(30)]
+        self.assertTrue(all(row[x] <= row[x + 1] + 1e-6 for x in range(29)))
+        self.assertTrue(all(tc.slope_deg(g, 2 * 30 + x) < 15.0 for x in range(1, 29)))
+
+    def test_locks_flat(self):
+        g = flat_grid(40, 40)
+        tc.add_noise(g, [], seed=3)
+        before = list(g["h"])
+        locks = [(2000.0, 2000.0, 400.0)]
+        tc.smooth(g, locks)
+        tc.add_noise(g, locks, seed=7)
+        for i in tc.lock_cells(g, locks):
+            self.assertEqual(g["h"][i], before[i])
+
+    def test_wall_untouched(self):
+        g = flat_grid(20, 20)
+        for i in range(20 * 20):
+            if i % 20 >= 15:
+                g["kind"][i] = "wall"
+                g["h"][i] = 800.0
+        tc.smooth(g, [])
+        walls = [i for i in range(400) if g["kind"][i] == "wall"]
+        self.assertTrue(all(g["h"][i] == 800.0 for i in walls))
+        tc.add_noise(g, [], seed=1)
+        self.assertTrue(all(800.0 <= g["h"][i] <= 1100.0 for i in walls))
+
+    def test_noise_deterministic(self):
+        a, b = flat_grid(30, 30), flat_grid(30, 30)
+        tc.add_noise(a, [], seed=5)
+        tc.add_noise(b, [], seed=5)
+        self.assertEqual(a["h"], b["h"])
+        self.assertTrue(any(abs(v) > 1.0 for v in a["h"]))
+        self.assertTrue(all(abs(v) <= 30.0 + 1e-6 for v in a["h"]))
+
+    def test_path_no_noise(self):
+        g = flat_grid(30, 30, kind="path")
+        tc.add_noise(g, [], seed=5)
+        self.assertTrue(all(v == 0.0 for v in g["h"]))
+
+
+class WeightsTest(unittest.TestCase):
+    def test_weights_sum(self):
+        g = flat_grid(20, 20, h=100.0)
+        for i in range(20):
+            g["h"][i] = 30.0  # flache Uferzeile unter water_z + 40
+        g["kind"][399] = "wall"
+        g["h"][399] = 900.0
+        g["kind"][200] = "path"
+        w = tc.paint_weights(g, "bay", water_z=10.0, seed=1)
+        self.assertEqual(set(w), set(tc.LAYERS))
+        for i in range(400):
+            self.assertEqual(sum(w[l][i] for l in tc.LAYERS), 255)
+        self.assertGreater(w["WetSand"][0], 0)
+        self.assertEqual(w["Rock"][399], 255)
+        self.assertEqual(w["Path"][200], 255)
+        self.assertGreater(w["Path"][201], 0)
+
+    def test_weights_biomes(self):
+        g = flat_grid(20, 20)
+        g["arena"] = {0}
+        self.assertEqual(tc.paint_weights(g, "jungle", None, 1)["Grass"][0], 255)
+        self.assertGreater(sum(tc.paint_weights(g, "jungle", None, 1)["ForestFloor"]), 0)
+        m = tc.paint_weights(g, "mountain", None, 1)
+        self.assertGreater(sum(m["Rock"]), sum(m["Path"]))
+        self.assertGreater(sum(m["Path"]), 0)
+
+
+class LowWallTest(unittest.TestCase):
+    def test_low_walls(self):
+        boxes = [box("Terrace", (0.0, 0.0, -50.0), (2000.0, 2000.0, 50.0)),
+                 box("Rim_1_L", (0.0, 500.0, 100.0), (1000.0, 100.0, 100.0)),
+                 box("Massif_L", (0.0, -1000.0, 1000.0), (1000.0, 200.0, 1000.0))]
+        g = tc.make_grid(boxes, [], margin_cm=500)
+        tc.rasterize(g, boxes)
+        self.assertEqual(tc.low_walls(g, boxes), ["Rim_1_L"])
+
+
+if __name__ == "__main__":
+    unittest.main()
