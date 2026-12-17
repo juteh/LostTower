@@ -249,6 +249,21 @@ class FrameTest(unittest.TestCase):
             tc.generate(self.data, seed=1, frame=frame)
 
 
+class SeaShapeTest(unittest.TestCase):
+    def test_depth_profile(self):
+        # Land in Spalte 0, Meer ab Spalte 1; Wasserspiegel 0.
+        g = flat_grid(40, 3, h=-30.0, kind="sea")
+        for y in range(3):
+            g["kind"][y * 40] = "ground"
+            g["h"][y * 40] = 10.0
+        tc.shape_sea(g, water_z=0.0)
+        depth = lambda x: -g["h"][40 + x]
+        self.assertLess(depth(1), 15.0)
+        self.assertAlmostEqual(depth(1 + int(tc.WADE_CM // 100)), tc.WADE_DEPTH_CM, delta=1.0)
+        self.assertGreater(depth(30), 350.0)
+        self.assertTrue(all(depth(x) <= depth(x + 1) for x in range(1, 39)))
+
+
 class GenerateTest(unittest.TestCase):
     """Gesamtlauf auf der echten Graybox der Bucht."""
 
@@ -273,6 +288,21 @@ class GenerateTest(unittest.TestCase):
         self.assertEqual(len(self.weights["Sand"]), g["nx"] * g["ny"])
         self.assertIn("ground", g["kind"])
         self.assertIn("wall", g["kind"])
+
+    def test_beach_slopes_into_water(self):
+        # Strand läuft ohne Sandinseln ins Wasser: am Ufer knapp über Wasser, landeinwärts steigend.
+        for y in (-3000.0, 0.0, 3000.0):
+            hs = [tc.sample_height(self.grid, x, y) for x in range(-4000, -3300, 100)]
+            self.assertLess(hs[0], self.data["water_z"] + 15.0, msg=y)
+            self.assertTrue(all(a <= b + 5.0 for a, b in zip(hs, hs[1:])), msg=(y, [round(h) for h in hs]))  # Rippel < 5 cm, keine Sandinseln
+
+    def test_sea_wall_at_wading_limit(self):
+        wall = [b for b in self.data["boxes"] if b["name"] == "Bound_Sea"][0]
+        x0, _, x1, _ = tc._xy_bounds(wall)
+        inner = tc.sample_height(self.grid, x1, 0.0)
+        outer = tc.sample_height(self.grid, x0 - 200.0, 0.0)
+        self.assertLessEqual(self.data["water_z"] - inner, tc.WADE_DEPTH_CM + 5.0)
+        self.assertGreater(self.data["water_z"] - outer, tc.WADE_DEPTH_CM + 20.0)
 
     def test_sea_side_is_low(self):
         sea = [i for i, k in enumerate(self.grid["kind"]) if k == "sea"]

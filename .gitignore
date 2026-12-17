@@ -29,3 +29,6 @@ Thumbs.db
 .DS_Store
 
 __pycache__/
+
+# Übergabezettel zwischen Claude-Sitzungen (nicht versioniert)
+Docs/NEXT.md

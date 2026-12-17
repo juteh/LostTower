@@ -92,6 +92,7 @@ def _replace_graybox(world, data, low):
             continue
         if b["kind"] in INVISIBLE_KINDS or b["name"] in low:
             actor.set_actor_hidden_in_game(True)
+            actor.static_mesh_component.set_visibility(False)  # auch im Editor unsichtbar, Kollision bleibt
             actor.static_mesh_component.set_collision_profile_name("InvisibleWall")
             actor.set_folder_path(BOUNDS_FOLDER)
             hidden.append(b["name"])
@@ -126,23 +127,29 @@ def _place_anchors(world, data, land):
 OCEAN_LABEL = "Ocean_Bay"
 
 
+OCEAN_INLAND_CM = 800.0  # Spline-Kante liegt so weit landeinwärts unter dem Sand: Wasserlinie = Schnitt mit dem Gelände
+
+
 def ensure_ocean(world, data):
-    """Meer (Water-Plugin) für Maps mit water_z: Spline umschließt das Land, Uferkante = Landseite der sea-Boxen."""
+    """Meer (Water-Plugin) für Maps mit water_z. Legt Ocean_Bay an, falls es fehlt, und stellt es bei jedem Lauf ein:
+    Spline-Rechteck mit Kante OCEAN_INLAND_CM landseitig des Ufers; Standard-Ozeanwellen bleiben (flaches Wasser dämpft sie am Ufer)."""
     if data.get("water_z") is None:
         return None
+    ocean = None
     for a in unreal.GameplayStatics.get_all_actors_of_class(world, unreal.WaterBodyOcean):
         if a.get_actor_label() == OCEAN_LABEL:
-            return a
-    sea = [b for b in data["boxes"] if b["kind"] == "sea"]
-    shore_x = max(b["center"][0] + b["half"][0] for b in sea)
+            ocean = a
     z = data["water_z"]
-    eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    ocean = eas.spawn_actor_from_class(unreal.WaterBodyOcean, unreal.Vector(0, 0, z))
-    ocean.set_actor_label(OCEAN_LABEL)
+    if ocean is None:
+        eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+        ocean = eas.spawn_actor_from_class(unreal.WaterBodyOcean, unreal.Vector(0, 0, z))
+        ocean.set_actor_label(OCEAN_LABEL)
     ocean.get_water_body_component().set_editor_property("affects_landscape", False)
+    sea = [b for b in data["boxes"] if b["kind"] == "sea"]
+    edge_x = max(b["center"][0] + b["half"][0] for b in sea) + OCEAN_INLAND_CM
     sp = ocean.get_water_spline()
     sp.clear_spline_points(False)
-    for x, y in ((shore_x, -40000), (40000, -40000), (40000, 60000), (shore_x, 60000)):
+    for x, y in ((edge_x, -40000), (40000, -40000), (40000, 60000), (edge_x, 60000)):
         sp.add_spline_point(unreal.Vector(x, y, z), unreal.SplineCoordinateSpace.WORLD, False)
     for i in range(4):
         sp.set_spline_point_type(i, unreal.SplinePointType.LINEAR, False)

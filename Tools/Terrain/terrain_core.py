@@ -225,7 +225,7 @@ def smooth(grid, locks, radius_cells=4, max_diff_cm=60):
         src = grid["h"]
         dst = list(src)
         for i in range(nx * ny):
-            if not soft[i] or i in fixed:
+            if not soft[i] or i in fixed or kind[i] == "sea":  # Meeresprofil kommt fertig aus shape_sea
                 continue
             x, y = i % nx, i // nx
             acc, wsum = 0.0, 0.0
@@ -273,7 +273,10 @@ def add_noise(grid, locks, seed):
             continue
         x, y = ox + (i % nx) * c, oy + (i // nx) * c
         if k == "ground":
-            h[i] += (value_noise(x, y, 800.0, seed) * 2.0 - 1.0) * 30.0
+            calm = 1.0
+            if "shore_dist" in grid and grid["shore_dist"][i] > 0:
+                calm = min(1.0, (grid["shore_dist"][i] - 1) / SHORE_CALM_CELLS)
+            h[i] += (value_noise(x, y, 800.0, seed) * 2.0 - 1.0) * 30.0 * calm
         elif k == "outside":
             h[i] += (value_noise(x, y, 2000.0, seed + 1) * 2.0 - 1.0) * 150.0
         elif k == "wall":
@@ -376,6 +379,52 @@ def sample_height(grid, x, y):
 
 
 SEA_FLOOR_BELOW_WATER_CM = 400.0
+WADE_CM = 600.0          # Uferstreifen, in dem der Held watet; dort steht Bound_Sea
+WADE_DEPTH_CM = 40.0     # Tiefe am Ende des Uferstreifens (Grenze ohne Schwimmen)
+SEA_DROP_CM = 2000.0     # danach Abfall auf SEA_FLOOR_BELOW_WATER_CM
+BEACH_SLOPE = 0.06       # Strand steigt ab der Wasserlinie mit 6 % an (bis er seine Graybox-Höhe erreicht)
+SHORE_CALM_CELLS = 10    # Bodenrauschen blendet auf diesen Zellen vom Ufer aus ein (keine Sandinseln)
+
+
+def _bfs(grid, sources, into):
+    nx, ny, kind = grid["nx"], grid["ny"], grid["kind"]
+    dist = [-1] * (nx * ny)
+    q = deque()
+    for i in sources:
+        dist[i] = 0
+        q.append(i)
+    while q:
+        i = q.popleft()
+        x, y = i % nx, i // nx
+        for j in ((i - 1) if x > 0 else -1, (i + 1) if x < nx - 1 else -1, (i - nx) if y > 0 else -1, (i + nx) if y < ny - 1 else -1):
+            if j >= 0 and dist[j] < 0 and kind[j] in into:
+                dist[j] = dist[i] + 1
+                q.append(j)
+    return dist
+
+
+def shape_sea(grid, water_z):
+    """Meeresboden nach Abstand zum Land: flacher Uferstreifen bis WADE_DEPTH_CM, dann Abfall in die Tiefe.
+    Der Strand läuft mit BEACH_SLOPE ins Wasser; grid["shore_dist"] (Zellen bis zum Meer) dämpft später das Rauschen."""
+    kind, h = grid["kind"], grid["h"]
+    n = len(kind)
+    dist = _bfs(grid, [i for i in range(n) if kind[i] not in ("sea", "outside")], ("sea",))
+    shore = _bfs(grid, [i for i in range(n) if kind[i] == "sea"], ("ground",))
+    grid["shore_dist"] = shore
+    for i in range(n):
+        # nur flacher Strand (bis 1 m über Wasser), keine Felsbänke am Ufer
+        if kind[i] == "ground" and 0 < shore[i] and i not in grid["locked"] and h[i] < water_z + 100.0:
+            h[i] = min(h[i], water_z + 2.0 + (shore[i] - 1) * grid["cell"] * BEACH_SLOPE)
+    for i, k in enumerate(kind):
+        if k != "sea" or dist[i] < 1:
+            continue
+        d = (dist[i] - 1) * grid["cell"]
+        if d <= WADE_CM:
+            depth = 5.0 + (WADE_DEPTH_CM - 5.0) * d / WADE_CM
+        else:
+            t = min(1.0, (d - WADE_CM) / SEA_DROP_CM)
+            depth = WADE_DEPTH_CM + (SEA_FLOOR_BELOW_WATER_CM - WADE_DEPTH_CM) * t * t * (3.0 - 2.0 * t)
+        h[i] = water_z - depth
 HILL_ABOVE_WALLS_CM = 500.0
 
 
@@ -386,6 +435,8 @@ def generate(data, seed=1, frame=None):
     anchors = data["anchors"]
     grid = make_grid(boxes, anchors, frame=frame)
     rasterize(grid, boxes)
+    if data.get("water_z") is not None:
+        shape_sea(grid, data["water_z"])
     # Außenring über der höchsten Wand- oder Grenzkante (Grenzen rastern nicht, zählen hier aber mit).
     tops = [box_top(b) for b in boxes if b["kind"] in ("wall", "bound")]
     hill = (max(tops) if tops else max(grid["h"])) + HILL_ABOVE_WALLS_CM
