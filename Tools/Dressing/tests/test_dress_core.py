@@ -84,5 +84,77 @@ class RemoveTest(unittest.TestCase):
         self.assertIn("Wreck_Hull", plan["hide"])
 
 
+def _jungle():
+    with open(os.path.join(HERE, "..", "..", "Terrain", "graybox_L_Jungle.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+class JunglePlanTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.data = _jungle()
+        cls.plan = dc.plan_map(cls.data, seed=1)
+
+    def test_every_keep_box_has_a_decision(self):
+        keep = {b["name"] for b in self.data["boxes"] if b["kind"] == "keep"}
+        self.assertEqual(keep, set(self.plan["hide"]) | set(self.plan["remove"]))
+
+    def test_every_keep_box_gets_meshes(self):
+        dressed = {it["source"] for it in self.plan["items"]}
+        keep = {b["name"] for b in self.data["boxes"] if b["kind"] == "keep"}
+        self.assertEqual(keep, dressed)
+
+    def test_only_thicket_goes_to_foliage(self):
+        for it in self.plan["items"]:
+            self.assertEqual(it.get("foliage", False), it["source"].startswith("Thicket"), it["source"])
+
+
+class ThicketTest(unittest.TestCase):
+    def test_thicket_is_dense_and_inside_box(self):
+        b = _box("Thicket_5", (0.0, 7000.0, 900.0), (1000.0, 1000.0, 900.0))
+        items = dc.plan_box(b, seed=1)
+        palms = [i for i in items if i["mesh"].startswith("Palm")]
+        self.assertGreaterEqual(len(palms), 3)
+        self.assertGreaterEqual(len(items) - len(palms), 8)
+        for it in items:
+            self.assertTrue(it["foliage"])
+            self.assertLessEqual(abs(it["x"]), 1000.0)
+            self.assertLessEqual(abs(it["y"] - 7000.0), 1000.0)
+
+
+class RuinTest(unittest.TestCase):
+    def test_ruin_wall_is_broken_and_below_box_top(self):
+        b = _box("Ruin_0", (16000.0, -3800.0, 250.0), (300.0, 100.0, 250.0), yaw=20.0)
+        stones = [i for i in dc.plan_box(b, seed=1) if i["mesh"] == "Stone"]
+        self.assertGreaterEqual(len(stones), 8)
+        tops = [it["z_rel"] + dc.MESHES["Stone"]["size"][2] * it["scale"][2] for it in stones]
+        self.assertLessEqual(max(tops), 500.0 + 1.0)
+        self.assertGreater(max(tops), 300.0)
+        # gebrochene Krone: nicht alle Säulen gleich hoch
+        self.assertGreater(len({round(t) for t in tops}), 2)
+
+
+class ViewRuinTest(unittest.TestCase):
+    def test_platform_tiles_cover_top_relative_to_box(self):
+        b = _box("ViewRuin_Platform", (19000.0, 11000.0, 150.0), (1000.0, 800.0, 150.0))
+        items = dc.plan_box(b, seed=1)
+        self.assertGreaterEqual(len(items), 40)
+        for it in items:
+            self.assertIn("z_src", it)
+            top = it["z_src"] + dc.MESHES[it["mesh"]]["size"][2] * it["scale"][2]
+            self.assertAlmostEqual(top, 150.0, delta=1.0)
+            self.assertLessEqual(abs(it["x"] - 19000.0), 1000.0)
+
+    def test_ramp_tiles_follow_pitch(self):
+        b = dict(name="ViewRuin_Ramp", kind="keep", center=(0.0, 0.0, 100.0), half=(1000.0, 300.0, 50.0),
+                 rot=(10.0, 0.0, 0.0))
+        items = dc.plan_box(b, seed=1)
+        for it in items:
+            self.assertAlmostEqual(it["pitch"], 10.0)
+        lo = min(items, key=lambda i: i["x"])
+        hi = max(items, key=lambda i: i["x"])
+        self.assertGreater(hi["z_src"], lo["z_src"] + 200.0)
+
+
 if __name__ == "__main__":
     unittest.main()

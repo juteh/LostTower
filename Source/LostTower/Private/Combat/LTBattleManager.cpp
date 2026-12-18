@@ -12,6 +12,7 @@
 #include "UI/LTMenuLibrary.h"
 #include "UI/LTTextBox.h"
 #include "Blueprint/UserWidget.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Components/MeshComponent.h"
 #include "Engine/CurveTable.h"
 #include "Engine/DataTable.h"
@@ -153,12 +154,26 @@ bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, 
 		TextBox->Close();
 	}
 
-	const USceneComponent* HeroSpot = Arena->HeroSpot;
-	TeleportPawn(Hero, HeroSpot->GetComponentLocation(), HeroSpot->GetComponentRotation(), true);
+	// Ab hier kein zweiter Kampfstart und keine Bewegung mehr; der Wechsel in die Arena folgt nach dem Abblenden.
+	SetPlayerBattleInput(true);
+	State = ELTBattleState::EnemyTurn;
+	FadeOutThen([this]() { EnterArena(); });
+	return true;
+}
 
-	if (APlayerController* PC = Cast<APlayerController>(Hero->GetController()))
+void ALTBattleManager::EnterArena()
+{
+	if (!HeroPawn || !CurrentArena)
 	{
-		PC->SetViewTargetWithBlend(Arena, CameraBlendTime);
+		return;
+	}
+	const USceneComponent* HeroSpot = CurrentArena->HeroSpot;
+	TeleportPawn(HeroPawn, HeroSpot->GetComponentLocation(), HeroSpot->GetComponentRotation(), true);
+
+	if (APlayerController* PC = GetHeroController())
+	{
+		// Hinter der Blende wäre eine Kamerafahrt unsichtbar.
+		PC->SetViewTargetWithBlend(CurrentArena, TransitionFadeSeconds > 0.0f ? 0.0f : CameraBlendTime);
 		if (BattleHUDClass)
 		{
 			BattleHUD = CreateWidget<UUserWidget>(PC, BattleHUDClass);
@@ -168,12 +183,41 @@ bool ALTBattleManager::StartBattle(APawn* Hero, const TArray<FName>& EnemyRows, 
 			}
 		}
 	}
-	SetPlayerBattleInput(true);
+	FadeIn();
 
-	State = ELTBattleState::EnemyTurn;
 	OnBattleStarted.Broadcast();
 	AdvanceTurn();
-	return true;
+}
+
+APlayerController* ALTBattleManager::GetHeroController() const
+{
+	return HeroPawn ? Cast<APlayerController>(HeroPawn->GetController()) : nullptr;
+}
+
+void ALTBattleManager::FadeOutThen(TFunction<void()> Then)
+{
+	APlayerController* PC = GetHeroController();
+	if (!PC || !PC->PlayerCameraManager || TransitionFadeSeconds <= 0.0f)
+	{
+		Then();
+		return;
+	}
+	bInTransition = true;
+	PC->PlayerCameraManager->StartCameraFade(0.0f, 1.0f, TransitionFadeSeconds, FLinearColor::Black, false, true);
+	GetWorldTimerManager().SetTimer(TransitionTimer, FTimerDelegate::CreateWeakLambda(this, [this, Then = MoveTemp(Then)]()
+	{
+		bInTransition = false;
+		Then();
+	}), TransitionFadeSeconds, false);
+}
+
+void ALTBattleManager::FadeIn()
+{
+	APlayerController* PC = GetHeroController();
+	if (PC && PC->PlayerCameraManager && TransitionFadeSeconds > 0.0f)
+	{
+		PC->PlayerCameraManager->StartCameraFade(1.0f, 0.0f, TransitionFadeSeconds, FLinearColor::Black, false, false);
+	}
 }
 
 void ALTBattleManager::SubmitAttack(ULTCombatantComponent* Target)
@@ -246,16 +290,17 @@ bool ALTBattleManager::IsEncounterImmune() const
 
 void ALTBattleManager::FinishBattle()
 {
+	if (bInTransition)
+	{
+		return;
+	}
 	if (State == ELTBattleState::Defeat)
 	{
-		if (ULTWorldStateSubsystem* WorldState = GetGameInstance() ? GetGameInstance()->GetSubsystem<ULTWorldStateSubsystem>() : nullptr)
+		if (BattleHUD)
 		{
-			WorldState->RestartFromLastSave(this);
+			BattleHUD->SetVisibility(ESlateVisibility::HitTestInvisible);
 		}
-		else
-		{
-			UGameplayStatics::OpenLevel(this, FName(UGameplayStatics::GetCurrentLevelName(this)));
-		}
+		FadeOutThen([this]() { RestartAfterDefeat(); });
 		return;
 	}
 	if (State != ELTBattleState::Victory)
@@ -265,10 +310,35 @@ void ALTBattleManager::FinishBattle()
 	ReturnToWorld(true);
 }
 
+void ALTBattleManager::RestartAfterDefeat()
+{
+	if (ULTWorldStateSubsystem* WorldState = GetGameInstance() ? GetGameInstance()->GetSubsystem<ULTWorldStateSubsystem>() : nullptr)
+	{
+		WorldState->RestartFromLastSave(this);
+	}
+	else
+	{
+		UGameplayStatics::OpenLevel(this, FName(UGameplayStatics::GetCurrentLevelName(this)));
+	}
+}
+
 void ALTBattleManager::ReturnToWorld(bool bVictory)
 {
+	if (bInTransition)
+	{
+		return;
+	}
 	GetWorldTimerManager().ClearTimer(EnemyTurnTimer);
+	// HUD bleibt beim Abblenden sichtbar (Sieg-Fenster, „Flucht gelungen“), nimmt aber keine Klicks mehr an.
+	if (BattleHUD)
+	{
+		BattleHUD->SetVisibility(ESlateVisibility::HitTestInvisible);
+	}
+	FadeOutThen([this, bVictory]() { CompleteReturnToWorld(bVictory); });
+}
 
+void ALTBattleManager::CompleteReturnToWorld(bool bVictory)
+{
 	for (AActor* Enemy : SpawnedEnemies)
 	{
 		if (IsValid(Enemy))
@@ -303,12 +373,13 @@ void ALTBattleManager::ReturnToWorld(bool bVictory)
 			Hero->bDefending = false;
 		}
 		TeleportPawn(HeroPawn, SavedHeroTransform.GetLocation(), SavedHeroTransform.Rotator(), false);
-		if (APlayerController* PC = Cast<APlayerController>(HeroPawn->GetController()))
+		if (APlayerController* PC = GetHeroController())
 		{
-			PC->SetViewTargetWithBlend(HeroPawn, CameraBlendTime);
+			PC->SetViewTargetWithBlend(HeroPawn, TransitionFadeSeconds > 0.0f ? 0.0f : CameraBlendTime);
 		}
 	}
 	SetPlayerBattleInput(false);
+	FadeIn();
 
 	if (BattleHUD)
 	{

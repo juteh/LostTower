@@ -6,6 +6,7 @@
 #include "LTMenuLibrary.generated.h"
 
 class UDataTable;
+class UTexture2D;
 class ULTInventoryComponent;
 class ULTCombatantComponent;
 
@@ -43,6 +44,10 @@ public:
 	/** Vorhanden und hätte Wirkung auf das Ziel. */
 	UFUNCTION(BlueprintPure, Category = "LostTower|Menu")
 	static bool CanUseItemOn(const UDataTable* Items, FName Item, const ULTInventoryComponent* Inventory, const ULTCombatantComponent* Target);
+
+	/** Icon einer Zeile aus DT_Items, DT_Equipment oder DT_Techniques; nullptr ohne Icon, ohne Zeile oder bei fremder Tabelle. */
+	UFUNCTION(BlueprintPure, Category = "LostTower|Menu")
+	static UTexture2D* GetIcon(const UDataTable* Table, FName Row);
 
 	/** Verbraucht und wendet an, nur wenn CanUseItemOn. */
 	UFUNCTION(BlueprintCallable, Category = "LostTower|Menu")

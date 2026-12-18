@@ -8,6 +8,7 @@
 #include "Items/LTInventoryComponent.h"
 #include "UI/LTMenuLibrary.h"
 #include "Engine/DataTable.h"
+#include "Engine/Texture2D.h"
 
 namespace LTTestM2b
 {
@@ -339,6 +340,23 @@ bool FLTMenuUseItemTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("use at full"), ULTMenuLibrary::UseItemOn(Items, TEXT("Potion"), Inv, Hero));
 	TestEqual(TEXT("count kept"), Inv->GetCount(TEXT("Potion")), 1);
 	TestEqual(TEXT("label"), ULTMenuLibrary::GetItemLabel(Items, TEXT("Potion"), Inv).ToString(), FString(TEXT("Heiltrank x1")));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLTMenuIconTest, "LostTower.Menu.GetIcon", LTTestM2b::Flags)
+bool FLTMenuIconTest::RunTest(const FString& Parameters)
+{
+	UTexture2D* Texture = NewObject<UTexture2D>(GetTransientPackage());
+	UDataTable* Items = LTTestM2b::ItemTable();
+	Items->FindRow<FLTItemRow>(TEXT("Potion"), TEXT("Test"))->Icon = Texture;
+	UDataTable* Gear = LTTestM2b::EquipmentTable();
+	Gear->FindRow<FLTEquipmentRow>(TEXT("BronzeSword"), TEXT("Test"))->Icon = Texture;
+
+	TestTrue(TEXT("item icon"), ULTMenuLibrary::GetIcon(Items, TEXT("Potion")) == Texture);
+	TestNull(TEXT("item without icon"), ULTMenuLibrary::GetIcon(Items, TEXT("Ether")));
+	TestTrue(TEXT("equipment icon"), ULTMenuLibrary::GetIcon(Gear, TEXT("BronzeSword")) == Texture);
+	TestNull(TEXT("missing row"), ULTMenuLibrary::GetIcon(Gear, TEXT("Nope")));
+	TestNull(TEXT("no table"), ULTMenuLibrary::GetIcon(nullptr, TEXT("Potion")));
 	return true;
 }
 

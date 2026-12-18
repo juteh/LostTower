@@ -16,6 +16,8 @@ SRC_PREFIX = "LTDressSrc:"
 FOLDER = "Dressing"
 COLLIDER_FOLDER = "Colliders"
 FOLIAGE_ACTOR = "/Game/Fab/Megascans/Plants/BP_GlobalFoliageActor"
+FOLIAGE_TYPES = "/Game/LostTower/Foliage"
+FOLIAGE_TAG = "LTDressFoliage"
 
 
 def _ground_grid(world, map_name):
@@ -36,22 +38,69 @@ def _dressed_sources(actors):
     return out
 
 
-def _spawn(eas, grid, it, index):
+def _z(grid, it, by_label):
+    """Pivot-Höhe: z_abs absolut, z_src relativ zur Mitte der Graybox-Quelle im Level, sonst z_rel übers Gelände."""
     m = dc.MESHES[it["mesh"]]
-    sz = it["scale"][2]
     if "z_abs" in it:
-        z = it["z_abs"] - m["z_min"] * sz
+        base = it["z_abs"]
+    elif "z_src" in it:
+        base = by_label[it["source"]].get_actor_location().z + it["z_src"]
     else:
-        z = tc.sample_height(grid, it["x"], it["y"]) + it["z_rel"] - m["z_min"] * sz
-    mesh = unreal.load_asset(m["path"])
-    actor = eas.spawn_actor_from_object(mesh, unreal.Vector(it["x"], it["y"], z),
-                                        unreal.Rotator(roll=it["roll"], pitch=it["pitch"], yaw=it["yaw"]))
+        base = tc.sample_height(grid, it["x"], it["y"]) + it["z_rel"]
+    return base - m["z_min"] * it["scale"][2]
+
+
+def _rot(it):
+    return unreal.Rotator(roll=it["roll"], pitch=it["pitch"], yaw=it["yaw"])
+
+
+def _spawn(eas, grid, it, index, by_label):
+    mesh = unreal.load_asset(dc.MESHES[it["mesh"]]["path"])
+    actor = eas.spawn_actor_from_object(mesh, unreal.Vector(it["x"], it["y"], _z(grid, it, by_label)), _rot(it))
     actor.set_actor_scale3d(unreal.Vector(*it["scale"]))
     actor.set_actor_label("Dress_%s_%02d" % (it["source"], index))
     actor.set_folder_path("%s/%s" % (FOLDER, it["source"].rstrip("0123456789_")))
     actor.tags = [TAG, SRC_PREFIX + it["source"]]
     actor.static_mesh_component.set_collision_profile_name("NoCollision")
     return actor
+
+
+def _foliage_type(key):
+    """FoliageType-Asset je Mesh-Schlüssel (FT_<key>), ohne Kollision; wird bei Bedarf angelegt."""
+    path = "%s/FT_%s" % (FOLIAGE_TYPES, key)
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        return unreal.load_asset(path)
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    ft = tools.create_asset("FT_" + key, FOLIAGE_TYPES, unreal.FoliageType_InstancedStaticMesh,
+                            unreal.FoliageType_InstancedStaticMeshFactory())
+    ft.set_editor_property("mesh", unreal.load_asset(dc.MESHES[key]["path"]))
+    bi = ft.get_editor_property("body_instance")
+    bi.set_editor_property("collision_profile_name", "NoCollision")
+    bi.set_editor_property("collision_enabled", unreal.CollisionEnabled.NO_COLLISION)
+    ft.set_editor_property("body_instance", bi)
+    ft.set_editor_property("enable_density_scaling", True)
+    unreal.EditorAssetLibrary.save_loaded_asset(ft)
+    return ft
+
+
+def _plant_foliage(world, grid, items, by_label):
+    by_mesh = {}
+    for it in items:
+        t = unreal.Transform(unreal.Vector(it["x"], it["y"], _z(grid, it, by_label)), _rot(it), unreal.Vector(*it["scale"]))
+        by_mesh.setdefault(it["mesh"], []).append(t)
+    for key, transforms in sorted(by_mesh.items()):
+        unreal.InstancedFoliageActor.add_instances(world, _foliage_type(key), transforms)
+    return sum(len(t) for t in by_mesh.values())
+
+
+def clear_foliage(map_name=None):
+    """Entfernt alle Dressing-Foliage (FT_* aus FOLIAGE_TYPES) im offenen Level, damit dress_map neu pflanzt."""
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    for path in unreal.EditorAssetLibrary.list_assets(FOLIAGE_TYPES, recursive=False):
+        unreal.InstancedFoliageActor.remove_all_instances(world, unreal.load_asset(path))
+    for a in unreal.get_editor_subsystem(unreal.EditorActorSubsystem).get_all_level_actors():
+        if isinstance(a, unreal.InstancedFoliageActor):
+            a.tags = [t for t in a.tags if str(t) != FOLIAGE_TAG]
 
 
 def dress_map(map_name, seed=1, save=True):
@@ -70,11 +119,20 @@ def dress_map(map_name, seed=1, save=True):
 
     spawned, counter = 0, {}
     for it in plan["items"]:
-        if it["source"] in done:
+        if it["source"] in done or it.get("foliage"):
             continue
         k = counter[it["source"]] = counter.get(it["source"], 0) + 1
-        _spawn(eas, grid, it, k)
+        _spawn(eas, grid, it, k, by_label)
         spawned += 1
+    # Foliage (Dickicht): nur beim ersten Lauf; danach von Hand mit dem Foliage-Werkzeug pflegen.
+    foliage = [it for it in plan["items"] if it.get("foliage")]
+    planted = 0
+    ifas = [a for a in actors if isinstance(a, unreal.InstancedFoliageActor)]
+    if foliage and not any(FOLIAGE_TAG in [str(t) for t in a.tags] for a in ifas):
+        planted = _plant_foliage(world, grid, foliage, by_label)
+        for a in eas.get_all_level_actors():
+            if isinstance(a, unreal.InstancedFoliageActor):
+                a.tags = list(a.tags) + [FOLIAGE_TAG]
     hidden = []
     for name in plan["hide"]:
         a = by_label.get(name)
@@ -97,4 +155,4 @@ def dress_map(map_name, seed=1, save=True):
             fa.set_folder_path(FOLDER)
     if save:
         les.save_current_level()
-    return dict(spawned=spawned, skipped_sources=len(done), hidden=len(hidden), removed=removed)
+    return dict(spawned=spawned, foliage=planted, skipped_sources=len(done), hidden=len(hidden), removed=removed)

@@ -23,8 +23,15 @@ MESHES.update({
     "Tower": dict(path=_FAB + "Ancient_Great_Tower/SM_BigTower1", size=(1456.0, 1456.0, 4384.0), z_min=-27.0),
     "Boat": dict(path=_FAB + "Shipwrecked_Boat/model", size=(349.0, 683.0, 131.0), z_min=0.0),
 })
+_ALEX = _FAB + "Megascans/Plants/Alexandra_Palm_ukgkcilia/High/ukgkcilia_tier_1/StaticMeshes/SM_ukgkcilia_Var%s"
+_TROP = _FAB + "Megascans/Plants/Tropical_Palm_rkqjj/High/rkqjj_tier_1/StaticMeshes/SM_rkqjj_Var%s"
+MESHES.update({"Bush" + k: dict(path=p, size=s, z_min=z) for k, p, s, z in (
+    ("A", _ALEX % "A", (172.0, 115.0, 146.0), 0.0), ("B", _ALEX % "B", (96.0, 137.0, 173.0), 0.0),
+    ("C", _ALEX % "C", (130.0, 112.0, 160.0), 0.0), ("TA", _TROP % "A", (331.0, 354.0, 180.0), -3.0),
+    ("TB", _TROP % "B", (250.0, 233.0, 111.0), -4.0), ("TC", _TROP % "C", (329.0, 331.0, 156.0), -6.0))})
 _PALM_KEYS = ["Palm%d" % i for i in range(1, 6)]
 _FERN_KEYS = ["FernA", "FernE", "FernF", "FernH"]
+_BUSH_KEYS = ["BushA", "BushB", "BushC", "BushTA", "BushTB", "BushTC"]
 
 # Graybox-Requisiten ohne Ersatz (Wrack-Kleinteile passen nicht zum Boot-Mesh); werden gelöscht.
 REMOVE_PREFIXES = ("Wreck_Mast", "Wreck_Crate")
@@ -108,6 +115,76 @@ def _lintel(box, base_rel):
     return out
 
 
+def _thicket(rng, box):
+    """Dschungel-Dickicht als Foliage: Palmen, Palmbüsche, Farne gestreut im Box-Grundriss (mit Rand)."""
+    hx, hy, _ = box["half"]
+    name = box["name"]
+
+    def spot(margin):
+        return _to_world(box, rng.uniform(-hx + margin, hx - margin), rng.uniform(-hy + margin, hy - margin))
+
+    out = []
+    for _ in range(rng.randint(5, 7)):
+        out.append(_palm(rng, name, *spot(150.0), rng.uniform(800.0, 1500.0)))
+    for _ in range(rng.randint(12, 16)):
+        s = rng.uniform(1.8, 3.2)
+        out.append(_item(name, rng.choice(_BUSH_KEYS), *spot(100.0), (s, s, s), rng.uniform(0, 360), -5.0))
+    for _ in range(rng.randint(10, 14)):
+        s = rng.uniform(1.2, 2.0)
+        out.append(_item(name, rng.choice(_FERN_KEYS), *spot(80.0), (s, s, s), rng.uniform(0, 360), -5.0))
+    for it in out:
+        it["foliage"] = True
+    return out
+
+
+def _ruin(rng, box):
+    """Gebrochene Mauer aus Tempelsteinen: Säulen entlang lokal x, Krone zufällig abgebrochen."""
+    hx, hy, hz = box["half"]
+    sz = MESHES["Stone"]["size"]
+    cols = max(2, math.ceil(2 * hx / sz[0]))
+    seg = 2 * hx / cols
+    layers = max(2, math.ceil(2 * hz / 80.0))
+    step = 2 * hz / layers
+    out = []
+    for c in range(cols):
+        n = max(1, round(layers * rng.uniform(0.35, 1.0)))
+        x, y = _to_world(box, -hx + seg * (c + 0.5), 0.0)
+        for k in range(n):
+            out.append(_item(box["name"], "Stone", x, y, (seg / sz[0], 2 * hy / sz[1], step / sz[2]),
+                             _yaw(box) + rng.uniform(-4.0, 4.0), k * step))
+    # heruntergefallene Steine und Farne am Fuß
+    for _ in range(2):
+        x, y = _to_world(box, rng.uniform(-hx, hx), rng.choice((-1, 1)) * (hy + rng.uniform(60.0, 160.0)))
+        out.append(_item(box["name"], "Stone", x, y, (0.8, 0.8, 0.8), rng.uniform(0, 360), -10.0,
+                         pitch=rng.uniform(-15.0, 15.0)))
+    out += _ferns(rng, box["name"], *box["center"][:2], 3, hx * 0.6, hx + 150.0)
+    return out
+
+
+def _slabs(rng, box):
+    """Begehbare Platte/Rampe mit Steinplatten belegen; Oberkante = Box-Oberkante, Höhe relativ zur Box-Mitte (z_src)."""
+    hx, hy, hz = box["half"]
+    sz = MESHES["Stone"]["size"]
+    pitch = box["rot"][0]
+    p = math.radians(pitch)
+    nx, ny = max(1, round(2 * hx / 200.0)), max(1, round(2 * hy / 200.0))
+    tx, ty = 2 * hx / nx, 2 * hy / ny
+    thick = min(2 * hz, 60.0)
+    out = []
+    for i in range(nx):
+        lx = -hx + tx * (i + 0.5)
+        for j in range(ny):
+            ly = -hy + ty * (j + 0.5)
+            x, y = _to_world(box, lx, ly)
+            top = lx * math.sin(p) + hz * math.cos(p)
+            it = _item(box["name"], "Stone", x, y, (tx * 1.04 / sz[0], ty * 1.04 / sz[1], thick / sz[2]),
+                       _yaw(box) + rng.choice((0.0, 180.0)), pitch=pitch)
+            del it["z_rel"]
+            it["z_src"] = top - thick
+            out.append(it)
+    return out
+
+
 def plan_box(box, seed=1, ref_bottom=None):
     """Items für eine Graybox-Requisite. ref_bottom: Unterkante des Bezugs (Torpfosten) für schwebende Teile."""
     rng = random.Random("%s:%d" % (box["name"], seed))
@@ -116,6 +193,17 @@ def plan_box(box, seed=1, ref_bottom=None):
     hx, hy, hz = box["half"]
     if name.startswith("Palm"):
         return [_palm(rng, name, cx, cy, 2 * hz)] + _ferns(rng, name, cx, cy, 2, 150.0, 300.0)
+    if name.startswith("Tree"):
+        s = rng.uniform(1.5, 2.2)
+        bush = _item(name, rng.choice(_BUSH_KEYS), cx + rng.uniform(-150, 150), cy + rng.uniform(-150, 150),
+                     (s, s, s), rng.uniform(0, 360), -5.0)
+        return [_palm(rng, name, cx, cy, 2 * hz * 1.3), bush] + _ferns(rng, name, cx, cy, 3, 150.0, 350.0)
+    if name.startswith("Thicket"):
+        return _thicket(rng, box)
+    if name.startswith("Ruin"):
+        return _ruin(rng, box)
+    if name.startswith("ViewRuin"):
+        return _slabs(rng, box)
     if name.startswith("JungleEdge"):
         return _band(rng, box)
     if name.startswith("Boulder"):

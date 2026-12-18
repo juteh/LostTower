@@ -4,6 +4,8 @@
 #include "Engine/DataTable.h"
 #include "LTCombatTypes.generated.h"
 
+class UTexture2D;
+
 UENUM(BlueprintType)
 enum class ELTTeam : uint8
 {
@@ -195,6 +197,10 @@ struct FLTTechniqueRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
 	int32 UnlockLevel = 1;
+
+	/** Menü-Icon. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Technique")
+	TSoftObjectPtr<UTexture2D> Icon;
 };
 
 /** Zeile in DT_Items. */
@@ -211,6 +217,10 @@ struct FLTItemRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
 	int32 Amount = 0;
+
+	/** Menü-Icon. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Item")
+	TSoftObjectPtr<UTexture2D> Icon;
 };
 
 /** Ausrüstungsslots des Helden. */
@@ -278,6 +288,10 @@ struct FLTEquipmentRow : public FTableRowBase
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
 	int32 MaxMP = 0;
+
+	/** Menü-Icon. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Equipment")
+	TSoftObjectPtr<UTexture2D> Icon;
 
 	FLTStatBonus ToBonus() const
 	{

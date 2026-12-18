@@ -4,6 +4,7 @@
 #include "Combat/LTTechniques.h"
 #include "Items/LTInventoryComponent.h"
 #include "Engine/DataTable.h"
+#include "Engine/Texture2D.h"
 
 namespace
 {
@@ -113,4 +114,30 @@ bool ULTMenuLibrary::UseItemOn(const UDataTable* Items, FName Item, ULTInventory
 	LTItems::Apply(Target->Stats, *FindItemRow(Items, Item));
 	Target->BroadcastStats();
 	return true;
+}
+
+UTexture2D* ULTMenuLibrary::GetIcon(const UDataTable* Table, FName Row)
+{
+	const UScriptStruct* RowStruct = Table ? Table->GetRowStruct() : nullptr;
+	if (!RowStruct)
+	{
+		return nullptr;
+	}
+	const TSoftObjectPtr<UTexture2D>* Icon = nullptr;
+	if (RowStruct->IsChildOf(FLTItemRow::StaticStruct()))
+	{
+		const FLTItemRow* Found = Table->FindRow<FLTItemRow>(Row, TEXT("MenuIcon"), false);
+		Icon = Found ? &Found->Icon : nullptr;
+	}
+	else if (RowStruct->IsChildOf(FLTEquipmentRow::StaticStruct()))
+	{
+		const FLTEquipmentRow* Found = Table->FindRow<FLTEquipmentRow>(Row, TEXT("MenuIcon"), false);
+		Icon = Found ? &Found->Icon : nullptr;
+	}
+	else if (RowStruct->IsChildOf(FLTTechniqueRow::StaticStruct()))
+	{
+		const FLTTechniqueRow* Found = Table->FindRow<FLTTechniqueRow>(Row, TEXT("MenuIcon"), false);
+		Icon = Found ? &Found->Icon : nullptr;
+	}
+	return Icon && !Icon->IsNull() ? Icon->LoadSynchronous() : nullptr;
 }

@@ -66,6 +66,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Battle")
 	float PostBattleImmunitySeconds = 3.0f;
 
+	/** Ab- und Aufblenden (je Richtung) beim Wechsel Welt <-> Kampf. 0 = harter Schnitt mit Kamerablende. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Battle", meta = (ClampMin = "0.0"))
+	float TransitionFadeSeconds = 0.4f;
+
 	// --- Delegates ---
 
 	UPROPERTY(BlueprintAssignable, Category = "Battle")
@@ -183,6 +187,17 @@ private:
 	/** Held zurück in die Welt, HUD weg, Immunität. Sieg: Overworld-Gegner besiegt (oder zerstört ohne
 	 *  LTOverworldEnemyComponent); sonst kehrt er heim. */
 	void ReturnToWorld(bool bVictory);
+	/** Teil von StartBattle nach dem Abblenden: Held in die Arena, Kamera, HUD, erster Zug. */
+	void EnterArena();
+	/** Teil von ReturnToWorld nach dem Abblenden. */
+	void CompleteReturnToWorld(bool bVictory);
+	/** Nach Niederlage und Abblenden: letzten Spielstand laden. */
+	void RestartAfterDefeat();
+	/** Blendet ab und ruft danach Then; ohne PlayerController oder Blendzeit sofort. */
+	void FadeOutThen(TFunction<void()> Then);
+	/** Blendet nach dem Wechsel wieder auf. */
+	void FadeIn();
+	APlayerController* GetHeroController() const;
 	ULTInventoryComponent* GetHeroInventory() const;
 	const FLTTechniqueRow* FindTechnique(FName Technique) const;
 	const FLTItemRow* FindItem(FName Item) const;
@@ -219,4 +234,7 @@ private:
 	FTransform SavedHeroTransform;
 	double ImmunityEndTime = -1.0;
 	FTimerHandle EnemyTurnTimer;
+	FTimerHandle TransitionTimer;
+	/** Während einer Blende: verhindert doppeltes FinishBattle/Flucht. */
+	bool bInTransition = false;
 };
