@@ -8,6 +8,21 @@ Lost Tower ist ein rundenbasiertes Fantasy-JRPG mit einem Einzelhelden, der sich
 
 **Pitch:** Du strandest auf einer Insel. Das Einzige, was du besitzt, ist deine Kleidung am Körper. Du siehst einen großen Wald und einen Berg in der Mitte, darauf einen alten, großen Turm. Du weißt nicht, wieso, aber deine Intuition sagt dir, dass die Spitze des Turms dein Ziel ist. Du beginnst deine Reise …
 
+**Lore** Das Spiel enthält Steintafeln und andere Interaktionen, die die Geschichte erklären. 
+Einst war die Insel "Malluc" ein Pilgerort für jeden angehenden Zauberer. Jeder, der sich von sich was hielt als Magier ist auf die Insel gereißt, um sich den Prüfungen der alten Magu "Misfer" zu stellen. Wer sie bestand war ein angesehender Zauberer seines Faches und hat durch die Prüfung besondere Kräfte erlangt. Jeder sollte gewarnt sein, es reicht nur ein Fuß auf die Insel zu setzen damit die Prüfung beginnt. Unwissenheit schützt nicht. Obwohl niemand wirklich Misfer kannte außer durch alte Sagen und Geschichten, war ihre Macht unbestritten. Ihre ganze Insel kann sie formen und eigene Wesen erschaffen. Die Tiere auf der Insel sind von ihrer Magie mutiert und können z.T. selbst Magie wirken, was sonst kein Tier auf der Welt kann. Auch wenn Misfer sich aus dem weltlichen Geschehen heraushält, wurde sie von vielen als Bedrohung angesehen. Mit der Zeit erlaubte manche Herrscher nicht mehr die Insel zu betreten und mit dem technologischen Fortschritt wurden immer mehr Magier ersetzt. Die Insel geriet in Vergessenheit obwohl ihre Existenz nie verloren ging.
+
+Steintafe l: "Jeder der Malluc betritt beginnt die Prüfung von Magu Misfer. Suche deine Antworten auf dem Weg zur Mitte der Insel. Misfer wartet"
+Spieler: "Na toll! Als hätte ich es nicht schon schwer genug. Auf diese Prüfung kann ich gerne verzichten."
+
+Steintafel 2: "Misfer sieht alles. Dein Urteil erwartet dich."
+Spieler: "Ich brauche kein Urteil. Nur ein Schiff um hier wegzukommen!"
+
+Steintafel 3: "Misfer ändert alles. Stelle dich Mutig den Gefahren."
+Spieler: "Diese Gefahren.. meint sie die Wesen auf dieser Insel?"
+
+Steintafel 4: "Misfer denkt an dich. Jede Hürde in deiner Prüfung ist nur für dich gedacht."
+Spieler: "Misfer.. ob die noch lebt?... Die Insel wirkt seit vielen Jahren sehr verlassen aus."
+
 | Merkmal | Festlegung |
 |---|---|
 | Genre | Rundenbasiertes JRPG, Power-Fantasy |
