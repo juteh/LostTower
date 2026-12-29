@@ -195,7 +195,27 @@ Der Held ist ein einzelner Charakter ohne Klasse, der bis Level 10 wächst und f
 | 9 | 720 | 164 | 43 | 27 | 26 | 16 | 15 |
 | 10 | 950 | 184 | 50 | 30 | 30 | 18 | 16 |
 
-### Techniken (`DT_Techniques`)
+## Skills
+
+Der Spieler bekommt für jedes Level Skillpunkte.
+Um Magie zu lernen, muss der Spieler MAgiesteine finden z.B. "Magiestein: Feuerball"
+Diese Steine müssen an einem Schrein abgegeben werden. So wird der Zauber erlernbar.
+Techniken sind sobald erlenbar, wenn die passende Waffe gefunden wurde.
+Die Technik steht dann mit der Abhängikeit zur Waffe im Skilltree.
+Mehrere Waffen können mit dem gleichen Skill funktionieren.
+
+### Techniken (`DT_Technique`)
+
+Techniken hängen mit der Waffe zusammen
+
+| Waffentyp | Technik | Element | Power | MP | Ziel | Beschreibung |
+|---|---|---|---|---|---|---|---|
+| Schnitt | Doppelschlag | Physisch | 2 * 0,75 | 3 | zwei zufällige Gegner | Schlägt zwei mal zufällig zu. 0,75 Stärke pro Schlag |
+| Stumpf | Schwerer Schlag | Physisch | 1,3 | 3 | ein Gegner | Füge einem Gegner 1,3 Schaden zu |
+
+### Magie (`DT_Magic`)
+
+Magie werden per MAgiesteine gelernt
 
 | Level | Technik | Art | Element | Power | MP | Ziel |
 |---|---|---|---|---|---|---|
