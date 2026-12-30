@@ -200,34 +200,26 @@ Der Held ist ein einzelner Charakter ohne Klasse, der bis Level 10 wächst und f
 Der Spieler bekommt für jedes Level Skillpunkte.
 Um Magie zu lernen, muss der Spieler MAgiesteine finden z.B. "Magiestein: Feuerball"
 Diese Steine müssen an einem Schrein abgegeben werden. So wird der Zauber erlernbar.
-Techniken sind sobald erlenbar, wenn die passende Waffe gefunden wurde.
-Die Technik steht dann mit der Abhängikeit zur Waffe im Skilltree.
-Mehrere Waffen können mit dem gleichen Skill funktionieren.
+Das gleiche gilt für Techniken.
+Skills und MAgie können Abhägikeiten haben, damit sie benutzbar und erlernbar ist.
+Bestimmte Techniken können nur für bestimmte Waffentypen benutzt werden z.B. "Schwerer Schlag" nur mit stumpfen Waffen.
+Mehrere Waffen können mit dem gleichen Skill funktionieren wenn sie den gleichen Typ haben.
+Manche Skills, sind nur erlernbar, wenn andere Skills bereits erlernt worden sind z.B. "Feuer Doppelschlag" ist nur erlernbar, wenn vorher "Doppelschlag" und "Feuerball" gelern worden ist.
 
 ### Techniken (`DT_Technique`)
 
-Techniken hängen mit der Waffe zusammen
-
-| Waffentyp | Technik | Element | Power | MP | Ziel | Beschreibung |
+| Waffentyp | Technik | Element | Power | MP | Ziel | Voraussetzung | Beschreibung |
 |---|---|---|---|---|---|---|---|
-| Schnitt | Doppelschlag | Physisch | 2 * 0,75 | 3 | zwei zufällige Gegner | Schlägt zwei mal zufällig zu. 0,75 Stärke pro Schlag |
-| Stumpf | Schwerer Schlag | Physisch | 1,3 | 3 | ein Gegner | Füge einem Gegner 1,3 Schaden zu |
+| Schnitt | Doppelschlag | Physisch | 2 * 0,75 | 3 | zwei zufällige Gegner | Keine | Schlägt zwei mal zufällig zu. 0,75 Stärke pro Schlag |
+| Stumpf | Schwerer Schlag | Physisch | 1,3 | 3 | ein Gegner | Keine | Füge einem Gegner 1,3 Schaden zu |
+| Schnitt | Feuer Doppelschlag | Physisch/Feuer | 2 * 0,85 | 5 | zwei zufällige Gegner | Keine | Schlägt zwei mal zufällig mit Feuer und Physisch zu. 0,85 Stärke pro Schlag |
 
 ### Magie (`DT_Magic`)
 
-Magie werden per MAgiesteine gelernt
-
-| Level | Technik | Art | Element | Power | MP | Ziel |
+| Technik | Element | Power | MP | Ziel | Voraussetzung | Beschreibung |
 |---|---|---|---|---|---|---|
-| 1 | Feuerball | Zauber | Feuer | 1,5 | 3 | ein Gegner |
-| 2 | Kraftschlag | Schwert | – | 1,5 | 3 | ein Gegner |
-| 3 | Eissplitter | Zauber | Eis | 1,5 | 3 | ein Gegner |
-| 4 | Blitzschlag | Zauber | Blitz | 1,5 | 4 | ein Gegner |
-| 5 | Wirbelklinge | Schwert | – | 0,8 | 6 | alle Gegner |
-| 7 | Flammensturm | Zauber | Feuer | 1,2 | 10 | alle Gegner |
-| 9 | Donnersturm | Zauber | Blitz | 1,5 | 14 | alle Gegner |
-
-Highlight ist der Gruppenzauber Stufe 2 (Flammensturm, Level 7) vor dem Boss.
+| Feuerball | Feuer | 1,5 | 3 | ein Gegner | Keine | Füge 1,5 Feuerschaden an einem Gegner zu
+| Frostnova | Eis | 0,5 | 3 | alle Gegner | Keine | Treffe alle Gegner mit 0,5 Stärke
 
 ### Ausrüstung (`DT_Equipment`)
 
