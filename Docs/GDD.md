@@ -211,8 +211,8 @@ Manche Skills, sind nur erlernbar, wenn andere Skills bereits erlernt worden sin
 | Waffentyp | Technik | Element | Power | MP | Ziel | Voraussetzung | Beschreibung |
 |---|---|---|---|---|---|---|---|
 | Schnitt | Doppelschlag | Physisch | 2 * 0,75 | 3 | zwei zufällige Gegner | Keine | Schlägt zwei mal zufällig zu. 0,75 Stärke pro Schlag |
-| Stumpf | Schwerer Schlag | Physisch | 1,3 | 3 | ein Gegner | Keine | Füge einem Gegner 1,3 Schaden zu |
 | Schnitt | Feuer Doppelschlag | Physisch/Feuer | 2 * 0,85 | 5 | zwei zufällige Gegner | Keine | Schlägt zwei mal zufällig mit Feuer und Physisch zu. 0,85 Stärke pro Schlag |
+| Stumpf | Schwerer Schlag | Physisch | 1,3 | 3 | ein Gegner | Keine | Füge einem Gegner 1,3 Schaden zu |
 
 ### Magie (`DT_Magic`)
 
@@ -221,25 +221,48 @@ Manche Skills, sind nur erlernbar, wenn andere Skills bereits erlernt worden sin
 | Feuerball | Feuer | 1,5 | 3 | ein Gegner | Keine | Füge 1,5 Feuerschaden an einem Gegner zu
 | Frostnova | Eis | 0,5 | 3 | alle Gegner | Keine | Treffe alle Gegner mit 0,5 Stärke
 
-### Ausrüstung (`DT_Equipment`)
+## Ausrüstung (`DT_Equipment`)
 
-Fünf Slots mit je zwei bis drei Stufen, 14 Teile:
+### Waffe
 
-| Slot | Stufe 1 | Stufe 2 | Stufe 3 |
+| Name | Typ | Element | Stärke | Beschreibung |
+|---|---|---|---|---|
+| Treibholz | Stumpf | Physisch | 1 | Besser als gar nichts |
+| Altes Schwert | Schnitt | Physisch | 2 | Wie lange das hier schon liegt? |
+
+### Helm (`DT_Helmet`)
+
+| Name | Schutz Physisch | Schutz Magisch | Beschreibung |
 |---|---|---|---|
-| Waffe | Treibholzknüppel (St +2) | Bronzeschwert (St +5) | Runenklinge (St +9, Mag +3) |
-| Schild | Holzschild (Vert +2) | Bronzeschild (Vert +4) | Turmschild (Vert +7, Tempo −1) |
-| Helm | Lederkappe (Vert +1, HP +5) | Bronzehelm (Vert +3, HP +10) | – |
-| Rüstung | Stoffweste (Vert +1) | Lederrüstung (Vert +4, HP +10) | Schuppenpanzer (Vert +7, Tempo −1, HP +20) |
-| Accessoire | Muschelamulett (MP +5) | Federring (Tempo +2) | Magierring (Mag +4, MP +10) |
+| Alte Fellmütze | 1 | 0 | Muffig und stinkt |
+| Zerbeulter Helm | 3 | 2 | Diese Beulen wurden eindeutig durch Gewalt verursacht |
+| Verzauberter Hut | 4 | 5 | Unscheinbar aber die Verzaberungen sind spürbar |
+| Mafers Stinrreif | 10 | 10 | "Mafer" in der Innenseite eingraviert. Was für eine Austrahlung.. |
 
-### Verbrauchsitems (`DT_Items`)
+### Rüstung (`DT_Armour`)
+
+| Name | Schutz Physisch | Schutz Magisch | Beschreibung |
+|---|---|---|---|
+| Zerlumpte Weste | 1 | 0 | Hat schon mal bessere Tage gesehen |
+| Lederrüstung | 5 | 3 | Überaschend gutem Zustand |
+
+
+### Accessoire (`DT_Accessoire`)
+| Name | Effekt | Beschreibung |
+|---|---|---|
+| Lebensamulett | +20 HP | Erhalte 20 HP. Der Rubin funkelt |
+| Magierring | +4 Magie +10 MP | Solche Ringe kenne ich nur aus alten Geschichten |
+
+### Item (`DT_Items`)
 
 | Item | Wirkung |
 |---|---|
-| Heiltrank | +30 HP |
-| Manatrank | +15 MP |
-| Wiederbelebungsfeder | Rettet automatisch bei Tod mit 50 % HP |
+| Kleiner Heiltrank | +30 HP |
+| Kleiner Manatrank | +15 MP |
+| Heiltrank | +60 HP |
+| Manatrank | +30 MP |
+| Elexier | Heile Leben und Mana komplett |
+
 
 ## UI und HUD
 
