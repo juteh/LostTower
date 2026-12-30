@@ -221,16 +221,16 @@ Manche Skills, sind nur erlernbar, wenn andere Skills bereits erlernt worden sin
 | Feuerball | Feuer | 1,5 | 3 | ein Gegner | Keine | Füge 1,5 Feuerschaden an einem Gegner zu
 | Frostnova | Eis | 0,5 | 3 | alle Gegner | Keine | Treffe alle Gegner mit 0,5 Stärke
 
-## Ausrüstung (`DT_Equipment`)
+## Ausrüstung
 
-### Waffe
+### Waffen (`DT_Weapons`)
 
 | Name | Typ | Element | Stärke | Beschreibung |
 |---|---|---|---|---|
 | Treibholz | Stumpf | Physisch | 1 | Besser als gar nichts |
 | Altes Schwert | Schnitt | Physisch | 2 | Wie lange das hier schon liegt? |
 
-### Helm (`DT_Helmet`)
+### Helme (`DT_Helmets`)
 
 | Name | Schutz Physisch | Schutz Magisch | Beschreibung |
 |---|---|---|---|
@@ -239,7 +239,7 @@ Manche Skills, sind nur erlernbar, wenn andere Skills bereits erlernt worden sin
 | Verzauberter Hut | 4 | 5 | Unscheinbar aber die Verzaberungen sind spürbar |
 | Mafers Stinrreif | 10 | 10 | "Mafer" in der Innenseite eingraviert. Was für eine Austrahlung.. |
 
-### Rüstung (`DT_Armour`)
+### Rüstungen (`DT_Armours`)
 
 | Name | Schutz Physisch | Schutz Magisch | Beschreibung |
 |---|---|---|---|
@@ -247,13 +247,14 @@ Manche Skills, sind nur erlernbar, wenn andere Skills bereits erlernt worden sin
 | Lederrüstung | 5 | 3 | Überaschend gutem Zustand |
 
 
-### Accessoire (`DT_Accessoire`)
+### Accessoires (`DT_Accessoires`)
+
 | Name | Effekt | Beschreibung |
 |---|---|---|
 | Lebensamulett | +20 HP | Erhalte 20 HP. Der Rubin funkelt |
 | Magierring | +4 Magie +10 MP | Solche Ringe kenne ich nur aus alten Geschichten |
 
-### Item (`DT_Items`)
+### Items (`DT_Items`)
 
 | Item | Wirkung |
 |---|---|
